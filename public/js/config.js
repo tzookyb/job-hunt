@@ -26,7 +26,4 @@ export const RESEARCH = [
   { field: 'glassdoorUrl', label: 'Glassdoor', domain: 'glassdoor.com', tip: 'Employee reviews, salaries and real interview questions. The Interviews tab is great prep before each stage.' },
   { field: 'linkedinUrl', label: 'LinkedIn', domain: 'linkedin.com/company', tip: 'Company page: headcount and growth, recent hires, open jobs, and which of your connections work there.' },
   { field: 'crunchbaseUrl', label: 'Crunchbase', domain: 'crunchbase.com/organization', tip: 'Funding rounds, investors and acquisitions. Helps judge runway and how stable the company is.' },
-  { field: 'levelsUrl', label: 'Levels.fyi', domain: 'levels.fyi/companies', tip: 'Salary and equity by level. Useful before salary talks; best coverage for bigger tech companies.' },
-  { field: 'blindUrl', label: 'Blind', domain: 'teamblind.com/company', tip: 'Anonymous posts by verified employees. Candid talk about culture, layoffs and pay, mostly at larger companies.' },
-  { field: 'comparablyUrl', label: 'Comparably', domain: 'comparably.com/companies', tip: 'Culture, leadership and pay ratings from employees. Mostly US companies.' },
 ];

@@ -149,7 +149,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
     statusSince: 'YYYY-MM-DD',           // day the status last changed (by hand or automatically); '' in older data
     closeReason,                          // why a rejected/withdrawn/closed process ended
     logo,                                 // image URL
-    glassdoorUrl, linkedinUrl, crunchbaseUrl, levelsUrl, blindUrl, comparablyUrl,
+    glassdoorUrl, linkedinUrl, crunchbaseUrl, levelsUrl, blindUrl, comparablyUrl,   // last three: removed from the UI 2026-12-08, values left alone
     // (older data may still hold indeedUrl / finderUrl: those fields were removed from the UI, values left alone)
     contacts: [{ id, name, role, phone, linkedin }],   // phone in international format
     status: 'interested'|'approached'|'active'|'rejected'|'withdrawn'|'cold',   // 'active' = "In process", 'cold' = "Gone cold"
@@ -250,7 +250,7 @@ company's `order` and `stages` in sync with the shared list (unknown stages are 
   an invalid time turns red and isn't saved), comment, relevant
   switch (off = greyed and excluded from progress; it sits right before the stage name, owner's request 2026-11-25 because it was hard to hit during calls), reorder by ⋮⋮ drag or ↑↓, and "+ Add stage" (adds to the shared
   list; every company gets it, switched on only for the company it was added from).
-- **Research** (`views/research.js`): 6 sites from `config.RESEARCH` (field, label, domain, tooltip). Hover a name
+- **Research** (`views/research.js`): 3 sites from `config.RESEARCH` (field, label, domain, tooltip). Hover a name
   for what the site is for; an empty field's 🔍 opens a Google `site:` search.
 - **Pending action** (`views/action.js`, `model/action.js`): a box under the progress bar — what to do next plus an
   optional link (e.g. a scheduling page). "✓ Done" moves it to a collapsible "Done actions" log (date done, struck
@@ -310,25 +310,20 @@ Learned on 2026-10-22 by running real lookups through the owner's running app:
      | P4264 | LinkedIn | `linkedin.com/company/$1/` |
      | P8060 | Glassdoor | `glassdoor.com/Overview/-EI_IE$1.htm` |
      | P2088 | Crunchbase | `crunchbase.com/organization/$1` |
-     | P10206 | Comparably | `comparably.com/companies/$1` |
-     | P10146 | Levels.fyi | `levels.fyi/company/$1/` |
   2. **The company's own website** (`companySite.js`): the homepage plus `/about`, `/careers`, `/company`, scanned
      for links matching `SITES` (escaped `\/` in inline JSON is handled). No name check: a company's site only
      links to itself. Best source for LinkedIn.
-  3. **Guessed addresses** (`probes.js`, `PROBES`): Levels.fyi, Comparably. Tries
+  3. **Guessed addresses** (`probes.js`, `PROBES`): currently none (Levels.fyi and Comparably removed 2026-12-08). Tries
      `name-with-dashes`, `namejoined`, `firstword`; keeps a page only if it's a 200 HTML page whose title names the
-     company. Stops at the first 403/429/999 (the site blocks bots). Expectations, checked 2026-10-22: Comparably serves a JS shell ("comparably-companies-ui"), so it rarely verifies; Levels.fyi refused an
-     automated fetch.
+     company. Stops at the first 403/429/999 (the site blocks bots).
   4. **One DuckDuckGo search** for Glassdoor, only if it's still missing.
   5. **Naive addresses** (`probes.js`, `NAIVE`) for sites that block bots but have a fixed pattern — filled
-     unchecked when nothing else found them (owner's call). Blind: `teamblind.com/company/<Name>` with the name as
-     typed, spaces → dashes (`Fiverr` → `/company/Fiverr`). LinkedIn: `linkedin.com/company/<slug>/about/`,
+     unchecked when nothing else found them (owner's call). LinkedIn: `linkedin.com/company/<slug>/about/`,
      lowercase with dashes (`HoneyBook` → `/company/honeybook/about/`). Crunchbase: `crunchbase.com/organization/<slug>`,
-     lowercase with dashes (`Fiverr` → `/organization/fiverr`). Comparably: `comparably.com/companies/<slug>`, same
-     slug (`HoneyBook` → `/companies/honeybook`), used when the guessed-address check fails.
+     lowercase with dashes (`Fiverr` → `/organization/fiverr`).
 
-  Blind has no Wikidata property; Blind and Crunchbase block automated visits, so
-  they mostly come from the company website (LinkedIn, Blind, Crunchbase, Comparably: else the naive address) or stay empty (the UI's 🔍 search link covers them). The terminal report
+  Crunchbase blocks automated visits, so
+  it mostly comes from the company website (LinkedIn, Crunchbase: else the naive address) or stay empty (the UI's 🔍 search link covers them). The terminal report
   says where each link came from.
 - **Possible next step (needs a key, owner declined for now):** a search API restricted to one site per query —
   Tavily (1,000 free credits/month, no card) or Brave ($5 free credit/month, card required). Google's Custom Search
@@ -550,6 +545,11 @@ providers' lists, **not verified with real keys**.
 ## Work log
 
 Newest first.
+
+- **2026-12-08:** Removed the Blind, Comparably and Levels.fyi research sites (owner: not usable): UI list, lookup,
+  Wikidata IDs, AI link checks, demo data, README, tests. `PROBES` is now empty (machinery kept). Old
+  `blindUrl`/`comparablyUrl`/`levelsUrl` values stay in saved data, just hidden (user-data untouched). Server change:
+  restart + refresh.
 
 - **2026-12-08:** Separate AI model per task (scraping vs analysis), dropdowns with recommendations (see **Models per
   task**). 3 new tests. Server change: restart needed, then refresh the tab.

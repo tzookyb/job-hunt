@@ -21,8 +21,8 @@ function fakeWeb(pages) {
 
 const naiveResult = (over = {}) => ({
   website: 'https://acme.example', logo: 'https://acme.example/logo.png', source: 'guess',
-  links: { linkedinUrl: 'https://www.linkedin.com/company/acme/', crunchbaseUrl: 'https://www.crunchbase.com/organization/acme', levelsUrl: 'https://www.levels.fyi/companies/acme-wrong' },
-  log: { linkedinUrl: 'company website', crunchbaseUrl: 'naive address (not checked)', levelsUrl: 'naive address (not checked)', glassdoorUrl: 'not found' },
+  links: { linkedinUrl: 'https://www.linkedin.com/company/acme/', crunchbaseUrl: 'https://www.crunchbase.com/organization/acme-wrong' },
+  log: { linkedinUrl: 'company website', crunchbaseUrl: 'naive address (not checked)', glassdoorUrl: 'not found' },
   ...over,
 });
 
@@ -134,14 +134,14 @@ test('the model\'s answer is validated: wrong types dropped, strings capped, lis
 
 test('links from the model are checked: right site, https, loads, and the page names the company', async () => {
   const web = fakeWeb({
-    'https://www.levels.fyi/companies/acme': html('Acme Salaries | Levels.fyi', 'ok'),
-    'https://www.comparably.com/companies/other-co': html('Other Co culture', 'ok'),
+    'https://www.crunchbase.com/organization/acme': html('Acme | Crunchbase', 'ok'),
+    'https://www.crunchbase.com/organization/other-co': html('Other Co | Crunchbase', 'ok'),
     'https://www.crunchbase.com/organization/acme-gone': { status: 404, type: 'text/html', body: '' },
     'https://www.linkedin.com/company/acme': { status: 999, type: 'text/html', body: '' },
   });
   const k = 'acme';
-  assert.deepEqual(await checkLink(web.get, 'levelsUrl', 'https://www.levels.fyi/companies/acme', k), { url: 'https://www.levels.fyi/companies/acme', status: 'checked' });
-  assert.equal(await checkLink(web.get, 'comparablyUrl', 'https://www.comparably.com/companies/other-co', k), null, 'title doesn\'t name the company');
+  assert.deepEqual(await checkLink(web.get, 'crunchbaseUrl', 'https://www.crunchbase.com/organization/acme', k), { url: 'https://www.crunchbase.com/organization/acme', status: 'checked' });
+  assert.equal(await checkLink(web.get, 'crunchbaseUrl', 'https://www.crunchbase.com/organization/other-co', k), null, 'title doesn\'t name the company');
   assert.equal(await checkLink(web.get, 'crunchbaseUrl', 'https://www.crunchbase.com/organization/acme-gone', k), null, '404');
   assert.deepEqual(await checkLink(web.get, 'linkedinUrl', 'https://www.linkedin.com/company/acme', k), { url: 'https://www.linkedin.com/company/acme/', status: 'unchecked' }, 'bot wall');
   assert.equal(await checkLink(web.get, 'linkedinUrl', 'http://www.linkedin.com/company/acme', k), null, 'not https');
@@ -151,26 +151,21 @@ test('links from the model are checked: right site, https, loads, and the page n
 
 test('a checked AI link replaces a guessed one; reliable finds stay', async () => {
   const answer = { ...goodAnswer, links: {
-    levelsUrl: 'https://www.levels.fyi/companies/acme',                  // checked → replaces the naive guess
+    crunchbaseUrl: 'https://www.crunchbase.com/organization/acme',      // checked → replaces the naive guess
     linkedinUrl: 'https://www.linkedin.com/company/acme-other',          // found on the company site already → stays
     glassdoorUrl: 'https://www.glassdoor.com/Overview/Working-at-Acme-EI_IE123.htm', // bot wall, field empty → used, unchecked
-    blindUrl: 'https://www.teamblind.com/company/Acme',                  // 404 → rejected
   } };
   const { aiLookup, logs } = await setup({ answer, web: {
-    'https://www.levels.fyi/companies/acme': html('Acme Salaries | Levels.fyi', 'ok'),
+    'https://www.crunchbase.com/organization/acme': html('Acme | Crunchbase', 'ok'),
     'https://www.linkedin.com/company/acme-other/': { status: 999, type: 'text/html', body: '' },
     'https://www.glassdoor.com/Overview/Working-at-Acme-EI_IE123.htm': { status: 403, type: 'text/html', body: '' },
-    'https://www.teamblind.com/company/Acme': { status: 404, type: 'text/html', body: '' },
   } });
   const r = await aiLookup({ name: 'Acme' });
-  assert.equal(r.links.levelsUrl, 'https://www.levels.fyi/companies/acme');
-  assert.equal(r.log.levelsUrl, 'ai (checked)');
+  assert.equal(r.links.crunchbaseUrl, 'https://www.crunchbase.com/organization/acme');
+  assert.equal(r.log.crunchbaseUrl, 'ai (checked)');
   assert.equal(r.links.linkedinUrl, 'https://www.linkedin.com/company/acme/');
   assert.equal(r.log.glassdoorUrl, 'ai (not checked)');
   assert.ok(r.links.glassdoorUrl.includes('glassdoor.com'));
-  assert.equal(r.links.blindUrl, undefined);
-  assert.equal(r.links.crunchbaseUrl, 'https://www.crunchbase.com/organization/acme');   // naive guess kept
-  assert.match(logs[0], /blind rejected/);
 });
 
 test('refuses to run without a provider or key; passes provider errors through', async () => {

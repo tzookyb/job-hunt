@@ -9,8 +9,8 @@ const company = fields => newCompany(state(), { name: 'Acme', ...fields });
 
 const result = (over = {}) => ({
   website: 'https://acme.example', logo: 'https://acme.example/logo.png',
-  links: { linkedinUrl: 'https://www.linkedin.com/company/acme/', crunchbaseUrl: 'https://www.crunchbase.com/organization/acme', levelsUrl: 'https://www.levels.fyi/companies/acme' },
-  log: { linkedinUrl: 'company website', crunchbaseUrl: 'naive address (not checked)', levelsUrl: 'ai (checked)' },
+  links: { linkedinUrl: 'https://www.linkedin.com/company/acme/', crunchbaseUrl: 'https://www.crunchbase.com/organization/acme', glassdoorUrl: 'https://www.glassdoor.com/Overview/-EI_IE9.htm' },
+  log: { linkedinUrl: 'company website', crunchbaseUrl: 'naive address (not checked)', glassdoorUrl: 'ai (checked)' },
   ...over,
 });
 const aiNotes = (job = { title: 'Expert Frontend Engineer', prep: ['System design'] }) => ({ summary: 'Acme makes things.', fit: { matches: [], gaps: [], flags: [] }, job, sources: [], model: 'groq/x', at: '2026-10-28T10:00:00Z' });
@@ -18,7 +18,7 @@ const aiNotes = (job = { title: 'Expert Frontend Engineer', prep: ['System desig
 test('empty fields are filled; nothing to suggest', () => {
   const c = company();
   const r = applyLookup(c, result());
-  assert.deepEqual(r.filled, ['website', 'logo', 'LinkedIn', 'Crunchbase', 'Levels.fyi']);
+  assert.deepEqual(r.filled, ['website', 'logo', 'Glassdoor', 'LinkedIn', 'Crunchbase']);
   assert.deepEqual(r.suggestions, []);
   assert.equal(c.crunchbaseUrl, 'https://www.crunchbase.com/organization/acme');   // a guess may fill an empty field
 });
@@ -28,7 +28,7 @@ test('filled fields are never changed; reliable different values become suggesti
     website: 'https://old-acme.example', logo: 'mine.png',
     linkedinUrl: 'https://www.linkedin.com/company/acme-old/',   // reliable new value → suggestion
     crunchbaseUrl: 'https://www.crunchbase.com/organization/mine', // new value is only a guess → no suggestion
-    levelsUrl: 'http://levels.fyi/companies/acme/',               // same page, other spelling → no suggestion
+    glassdoorUrl: 'https://www.glassdoor.com/Overview/-EI_IE9.htm',
     comments: 'my own notes',
   });
   const r = applyLookup(c, result());

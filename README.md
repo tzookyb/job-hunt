@@ -25,8 +25,8 @@ step.
   withdrew & gone cold at the bottom (with a Reason column). Ticking a stage or scheduling a meeting moves a company
   to In process; a process with nothing new for more than 7 days moves to Gone cold.
 - **Add a company by name.** A naive lookup fills in the website, logo and research links (Glassdoor, LinkedIn,
-  Crunchbase, Levels.fyi, Blind, Comparably…), mostly from Wikidata. Anything it can't find gets a one-click search.
-- **A page per company:** points of contact (📞 call and WhatsApp Web links generated from the phone number), six
+  Crunchbase…), mostly from Wikidata. Anything it can't find gets a one-click search.
+- **A page per company:** points of contact (📞 call and WhatsApp Web links generated from the phone number), three
   research sites with explanations, the stage list, and free-text note sections for interview prep.
 - **Safe stage changes.** Deleting a stage that companies have data on lists them first, so you can sort things out
   before deleting.

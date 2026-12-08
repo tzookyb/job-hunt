@@ -9,9 +9,6 @@ export const SITES = [
   { field: 'glassdoorUrl', domain: 'glassdoor.com', re: re(`https?://(?:www\\.)?glassdoor\\.[a-z.]+/(?:Overview|Reviews|Salary|Salaries|Interview|Benefits|Photos|Jobs)/${SEG}`), clean: toOverview },
   { field: 'linkedinUrl', domain: 'linkedin.com', hint: 'company', re: re(`https?://(?:[a-z]{2,3}\\.)?linkedin\\.com/company/(${SEG})`), clean: (u, m) => `https://www.linkedin.com/company/${m[1]}/` },
   { field: 'crunchbaseUrl', domain: 'crunchbase.com', re: re(`https?://(?:www\\.)?crunchbase\\.com/organization/(${SEG})`), clean: (u, m) => `https://www.crunchbase.com/organization/${m[1]}` },
-  { field: 'levelsUrl', domain: 'levels.fyi', hint: 'salaries', re: re(`https?://(?:www\\.)?levels\\.fyi/companies/(${SEG})`), clean: (u, m) => `https://www.levels.fyi/companies/${m[1]}` },
-  { field: 'blindUrl', domain: 'teamblind.com', hint: 'company reviews', re: re(`https?://(?:www\\.)?teamblind\\.com/company/(${SEG})`), clean: (u, m) => `https://www.teamblind.com/company/${m[1]}` },
-  { field: 'comparablyUrl', domain: 'comparably.com', re: re(`https?://(?:www\\.)?comparably\\.com/companies/(${SEG})`), clean: (u, m) => `https://www.comparably.com/companies/${m[1]}` },
 ];
 
 // The first company page of `site` in `text`. Unless `anyName` is set, its path must contain the company's name

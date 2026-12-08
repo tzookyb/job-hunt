@@ -75,9 +75,6 @@ function company(id, name, domain, o) {
     glassdoorUrl: '',
     linkedinUrl: r.li ? `https://www.linkedin.com/company/${r.li}/` : '',
     crunchbaseUrl: r.cb ? `https://www.crunchbase.com/organization/${r.cb}` : '',
-    levelsUrl: r.lv ? `https://www.levels.fyi/companies/${r.lv}` : '',
-    blindUrl: r.bl ? `https://www.teamblind.com/company/${r.bl}` : '',
-    comparablyUrl: r.cp ? `https://www.comparably.com/companies/${r.cp}` : '',
     contacts: (o.contacts || [{}]).map((x, i) => ({ id: id + 'p' + i, name: '', role: '', phone: '', linkedin: '', ...x })),
     order: stages.map(s => s.id),
     stages: Object.fromEntries(stages.map((s, i) => [s.id, {
@@ -112,7 +109,7 @@ export function demoData() {
     // ── In process ──────────────────────────────────────────────────────────────────────────────────────────
     company('c1', 'Wix', 'wix.com', {
       position: 'Senior Frontend Engineer', careersUrl: '', jobText: posts.wix, last: -2, added: -13, cv: 'cv1',
-      r: { li: 'wix-com', cb: 'wix', lv: 'wix', bl: 'Wix', cp: 'wix' },
+      r: { li: 'wix-com', cb: 'wix' },
       done: [0, 1, 2, 3], on: [4, 5],
       when: { 0: [-12], 1: [-10, '11:00'], 2: [-6, '16:00'], 4: [1, '11:00'] },
       say: { 1: 'Friendly call, 30 min. Hybrid, 3 days in the office.', 3: 'Small editor widget, took ~5 hours. Sent it with a README.', 4: 'Two engineers + a system design round.' },
@@ -140,7 +137,7 @@ export function demoData() {
     }),
     company('c2', 'monday.com', 'monday.com', {
       position: 'Full Stack Engineer', jobText: posts.monday, last: -1, added: -9, cv: 'cv2',
-      r: { li: 'mondaydotcom', cb: 'monday-com', lv: 'monday-com', bl: 'monday.com' },
+      r: { li: 'mondaydotcom', cb: 'monday-com' },
       done: [0, 1], on: [2, 3, 4, 5], when: { 0: [-8], 1: [-5, '10:30'], 2: [0, '19:00'] },
       say: { 1: 'Asked about GraphQL and testing habits.' },
       contacts: [{ name: 'Yoav Mizrahi', role: 'Talent partner', phone: '+972 52 000 0202' }],
@@ -160,7 +157,7 @@ export function demoData() {
     }),
     company('c3', 'Wiz', 'wiz.io', {
       position: 'Staff Frontend Engineer', jobText: posts.wiz, last: -4, added: -22, cv: 'cv1',
-      r: { li: 'wizio', cb: 'wiz-5', lv: 'wiz', bl: 'Wiz' },
+      r: { li: 'wizio', cb: 'wiz-5' },
       done: [0, 1, 2, 3, 4], on: [5, 6],
       when: { 0: [-20], 1: [-18, '15:00'], 2: [-14, '12:00'], 4: [-4, '14:00'], 5: [5, '16:30'] },
       say: { 3: 'Graph explorer prototype. Good feedback on the data model.', 4: 'Strong signals. They liked the performance answers.' },
@@ -183,7 +180,7 @@ export function demoData() {
     }),
     company('c4', 'Check Point', 'checkpoint.com', {
       position: 'Senior Software Engineer', jobText: posts.checkpoint, last: -3, added: -7,
-      r: { li: 'check-point-software-technologies', cb: 'check-point-software-technologies', lv: 'check-point', bl: 'Check-Point' },
+      r: { li: 'check-point-software-technologies', cb: 'check-point-software-technologies' },
       done: [0, 1], on: [2, 3, 4], when: { 0: [-6], 1: [-3, '09:30'], 2: [3, '10:00'] },
       say: { 1: 'Asked about Angular vs React and testing.' },
       contacts: [{ name: 'Lior Katz', role: 'Recruiter', phone: '+972 53 000 0404' }],
@@ -201,7 +198,7 @@ export function demoData() {
     }),
     company('c5', 'JFrog', 'jfrog.com', {
       position: 'Senior Full Stack Engineer', last: -5, added: -6,
-      r: { li: 'jfrog-ltd', cb: 'jfrog', lv: 'jfrog' }, done: [0, 1], on: [2, 3, 4],
+      r: { li: 'jfrog-ltd', cb: 'jfrog' }, done: [0, 1], on: [2, 3, 4],
       when: { 0: [-5], 1: [-4, '13:00'] }, say: { 1: 'They will come back about next steps.' },
       contacts: [{ name: 'Shir Avraham', role: 'Recruiter', phone: '+972 50 000 0505' }],
       action: ['Follow up with Shir if I hear nothing by Thursday', '', -2],
@@ -227,7 +224,7 @@ export function demoData() {
     // ── Interested & approached me ──────────────────────────────────────────────────────────────────────────
     company('c7', 'Fiverr', 'fiverr.com', {
       position: 'Senior Frontend Engineer', status: 'approached', since: -2, last: -2, added: -2,
-      r: { li: 'fiverr-com', cb: 'fiverr', lv: 'fiverr', bl: 'Fiverr' },
+      r: { li: 'fiverr-com', cb: 'fiverr' },
       contacts: [{ name: 'Hila Ben-David', role: 'Sourcer', phone: '+972 54 000 0707', linkedin: 'https://www.linkedin.com/in/demo-hila-ben-david' }],
       comments: 'Hila wrote to me on LinkedIn about a marketplace team.',
       action: ['Reply to Hila on LinkedIn', '', -2],
@@ -268,7 +265,7 @@ export function demoData() {
     }),
     company('c13', 'Similarweb', 'similarweb.com', {
       position: 'Senior Frontend Engineer', status: 'rejected', since: -4, last: -4, added: -26, cv: 'cv1',
-      closeReason: 'They wanted more experience with data visualisation libraries', r: { li: 'similarweb', cb: 'similarweb', lv: 'similarweb', bl: 'Similarweb' },
+      closeReason: 'They wanted more experience with data visualisation libraries', r: { li: 'similarweb', cb: 'similarweb' },
       done: [0, 1, 2, 3, 4], on: [5], when: { 0: [-25], 1: [-22, '11:00'], 2: [-17, '15:00'], 4: [-6, '10:00'] },
       say: { 3: 'Dashboard task. Good, but light on charts.', 4: 'Charting questions were my weak part.' },
       notes: [['Lesson', 'Practise D3 / charting basics before data-heavy roles.']],
