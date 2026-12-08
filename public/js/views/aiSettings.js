@@ -39,7 +39,7 @@ function showProvider() {
   $('#aiDetails').hidden = !p;
   if (!p) return;
   $('#aiGuide').innerHTML = guide(p);
-  $('#aiModel').placeholder = p.model ? `Default: ${p.model}` : 'A model you have pulled, e.g. llama3.1:8b';
+  fillModels(p);
   $('#aiKeyRow').hidden = p.id === 'ollama';
   const k = saved.keys[p.id] || {};
   const key = $('#aiKey');
@@ -50,12 +50,33 @@ function showProvider() {
   $('#aiKeyRemove').hidden = !k.hasKey || k.keySource === 'env';
 }
 
+// One dropdown per task: the provider's models (★ = recommended for that task), the default, and "Other…" for any
+// name (always the way for Ollama). `value` '' means the provider's default.
+const TASKS = [{ id: 'Scrape', key: 'scrapeModel', task: 'scrape' }, { id: 'Analysis', key: 'analysisModel', task: 'analysis' }];
+
+function modelSelect(p, t, value) {
+  const sel = $('#ai' + t.id), other = $('#ai' + t.id + 'Other');
+  const opts = p.models.map(m => `<option value="${esc(m.id)}">${m.for?.includes(t.task) ? '★ ' : ''}${esc(m.id)}${m.note ? ` — ${esc(m.note)}` : ''}</option>`);
+  const dflt = p.model ? `<option value="">Default (${esc(p.model)})</option>` : '<option value="">Choose…</option>';
+  sel.innerHTML = dflt + opts.join('') + '<option value="__other">Other…</option>';
+  const known = !value || p.models.some(m => m.id === value);
+  sel.value = known ? value : '__other';
+  other.hidden = sel.value !== '__other';
+  other.value = known ? '' : value;
+  other.placeholder = p.id === 'ollama' ? 'A model you have pulled, e.g. llama3.1:8b' : 'Model name, from the provider\'s list';
+}
+
+function fillModels(p, fresh = false) {
+  for (const t of TASKS) modelSelect(p, t, fresh || p.id !== saved.provider ? '' : saved[t.key]);
+}
+
+const modelValue = t => { const v = $('#ai' + t.id).value; return v === '__other' ? $('#ai' + t.id + 'Other').value.trim() : v; };
+
 function fill(s) {
   saved = s;
   $('#aiProvider').innerHTML = '<option value="">None (AI lookup off)</option>' +
     s.providers.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
   $('#aiProvider').value = s.provider;
-  $('#aiModel').value = s.model;
   showProvider();
 }
 
@@ -74,7 +95,7 @@ async function open() {
 // Saves the form. Resolves true on success; shows the error in the dialog otherwise.
 async function save() {
   const provider = $('#aiProvider').value;
-  const body = { provider, model: $('#aiModel').value.trim() };
+  const body = { provider, scrapeModel: modelValue(TASKS[0]), analysisModel: modelValue(TASKS[1]) };
   const key = $('#aiKey').value.trim();
   if (provider && key) body.apiKey = key;
   try {
@@ -122,12 +143,15 @@ export function init() {
   $('#aiForm').addEventListener('submit', saveAll);
   $('#aiClose').addEventListener('click', () => dlg().close());
   $('#aiCancel').addEventListener('click', () => dlg().close());
+  for (const t of TASKS) $('#ai' + t.id).addEventListener('change', () => {
+    const o = $('#ai' + t.id + 'Other');
+    o.hidden = $('#ai' + t.id).value !== '__other';
+    if (!o.hidden) o.focus();
+  });
   $('#aiKeyRemove').addEventListener('click', removeKey);
   $('#aiTest').addEventListener('click', testNow);
   $('#aiProvider').addEventListener('change', () => {
-    if ($('#aiProvider').value !== saved.provider) $('#aiModel').value = '';   // a model name belongs to one provider
-    else $('#aiModel').value = saved.model;
-    showProvider();
+    showProvider();   // a model name belongs to one provider: another provider starts at its defaults
     message('');
   });
   // the key never stays in the page after the dialog closes

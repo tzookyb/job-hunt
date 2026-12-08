@@ -27,8 +27,11 @@ export function aiRoutes({ dataDir, settings, secrets, aiLookup, ping = defaultP
       const key = await secrets.get(s.provider);
       if (s.needsKey && !key) return sendJson(res, 200, { ok: false, error: 'Save an API key first' });
       try {
-        const r = await ping({ kind: s.kind, baseURL: s.baseURL, model: s.model, key });
-        sendJson(res, 200, { ok: true, model: s.model, ms: r.ms });
+        // each task's model gets one tiny request (once, when both tasks use the same model)
+        const models = [...new Set([s.scrapeModel, s.analysisModel])];
+        let ms = 0;
+        for (const model of models) ms += (await ping({ kind: s.kind, baseURL: s.baseURL, model, key })).ms;
+        sendJson(res, 200, { ok: true, model: models.join(' + '), ms });
       } catch (e) {
         const error = e.code ? e.message : 'Unexpected error: ' + e.message;
         console.warn('[ai] test failed:', scrub(error, key));

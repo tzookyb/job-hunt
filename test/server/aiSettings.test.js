@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { startApp, api } from '../helpers.js';
+import { startApp, api, tempDir } from '../helpers.js';
+import { createSecrets } from '../../server/ai/secrets.js';
+import { createSettings } from '../../server/ai/settings.js';
 import { PROVIDERS } from '../../server/ai/providers.js';
 
 const KEY = 'sk-ant-test-0123456789abcdefWXYZ';
@@ -129,4 +131,23 @@ test('every provider is free and has a guide to get a key', () => {
     assert.ok(p.needsKey ? p.model : p.id === 'ollama', p.id);
   }
   assert.ok(!PROVIDERS.some(p => /anthropic|openai$/.test(p.id)), 'no paid-only providers');
+});
+
+test('one model per task; the old single model counts for both', async () => {
+  const dir = await tempDir();
+  const secrets = createSecrets({ file: path.join(dir, 'secrets.json'), platform: 'test', env: {} });
+  const file = path.join(dir, 'settings.json');
+  await fs.writeFile(file, JSON.stringify({ provider: 'groq', model: 'old-one' }));
+  const settings = createSettings({ file, secrets });
+  let r = await settings.resolve();
+  assert.deepEqual([r.scrapeModel, r.analysisModel], ['old-one', 'old-one']);
+  await settings.update({ scrapeModel: 'small' });
+  r = await settings.resolve();
+  assert.deepEqual([r.scrapeModel, r.analysisModel], ['small', 'old-one']);
+  await settings.update({ scrapeModel: '', analysisModel: '' });
+  r = await settings.resolve();
+  assert.deepEqual([r.scrapeModel, r.analysisModel], ['openai/gpt-oss-120b', 'openai/gpt-oss-120b']);
+  await assert.rejects(settings.update({ analysisModel: 'bad name' }), /model name/);
+  const v = await settings.view();
+  assert.ok(v.providers.find(p => p.id === 'groq').models.some(m => m.for.includes('scrape')));
 });

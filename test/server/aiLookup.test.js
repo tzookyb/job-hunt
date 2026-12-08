@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createAiLookup, cleanAnswer, checkLink, SCHEMA } from '../../server/ai/lookup.js';
+import { createAiLookup, cleanAnswer, checkLink, SCHEMA, EXTRACT_SCHEMA, ANALYZE_SCHEMA } from '../../server/ai/lookup.js';
 import { htmlToText, jobPostingFromLd, fence } from '../../server/ai/pageText.js';
 import { AiError } from '../../server/ai/providers/index.js';
 import { createSecrets } from '../../server/ai/secrets.js';
@@ -223,4 +223,32 @@ test('POST /api/ai/lookup with no provider set → 409 with a plain message', as
     assert.equal(r.status, 409);
     assert.match(await r.text(), /AI lookup is off/);
   } finally { await app.close(); }
+});
+
+test('different models per task: the scrape model reads the pages, the analysis model judges the facts', async () => {
+  const facts = { whatTheyDo: 'SaaS for site managers.', stage: 'Series B', links: {},
+    job: { title: 'Senior Frontend Engineer', seniority: 'Senior', location: 'Tel Aviv', workMode: 'Hybrid', stack: ['React'], mustHave: ['5+ years React'], niceToHave: [], flags: ['Vague pay'] } };
+  const judged = { summary: 'Good fit.', fit: { matches: ['React'], gaps: [], flags: [] }, job: { matches: ['React'], gaps: ['WebGL'], prep: ['System design'] } };
+  const { aiLookup, calls, settings } = await setup({ answer: o => (o.schema === EXTRACT_SCHEMA ? facts : judged) });
+  await settings.update({ scrapeModel: 'small-one', analysisModel: 'big-one' });
+  const r = await aiLookup({ name: 'Acme', jobText: 'Senior Frontend Engineer. ' + LONG });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].model, 'small-one');
+  assert.equal(calls[1].model, 'big-one');
+  assert.equal(calls[1].schema, ANALYZE_SCHEMA);
+  assert.ok(calls[0].user.includes('<page ') && !calls[0].user.includes('<profile>'));
+  assert.ok(calls[1].user.includes('<facts>') && calls[1].user.includes('<profile>') && !calls[1].user.includes('<page '));
+  assert.equal(r.ai.summary, 'Good fit.');
+  assert.equal(r.ai.whatTheyDo, 'SaaS for site managers.');
+  assert.equal(r.ai.job.title, 'Senior Frontend Engineer');
+  assert.deepEqual(r.ai.job.prep, ['System design']);
+  assert.deepEqual(r.ai.job.flags, ['Vague pay']);
+  assert.equal(r.ai.job.source, 'pasted');
+  assert.equal(r.ai.model, 'groq/big-one (read with small-one)');
+});
+
+test('different models, no job post: analysis gets no job', async () => {
+  const { aiLookup, settings } = await setup({ answer: o => (o.schema === EXTRACT_SCHEMA ? { whatTheyDo: 'x', stage: '', links: {}, job: { title: 'Invented' } } : { summary: 's', fit: {}, job: { prep: ['a'] } }) });
+  await settings.update({ scrapeModel: 'a', analysisModel: 'b' });
+  assert.equal((await aiLookup({ name: 'Acme' })).ai.job, null);
 });

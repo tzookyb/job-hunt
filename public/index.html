@@ -82,7 +82,11 @@
     <label>Provider<select id="aiProvider" class="field"></select></label>
     <div id="aiDetails">
       <div id="aiGuide" class="ai-guide"></div>
-      <label>Model<input id="aiModel" class="field" placeholder="Model name, from the provider's model list" autocomplete="off" spellcheck="false"></label>
+      <div class="ai-models">
+        <label>Reading pages (scraping)<select id="aiScrape" class="field"></select><input id="aiScrapeOther" class="field" placeholder="Model name" autocomplete="off" spellcheck="false" hidden></label>
+        <label>Analysis (fit and job post)<select id="aiAnalysis" class="field"></select><input id="aiAnalysisOther" class="field" placeholder="Model name" autocomplete="off" spellcheck="false" hidden></label>
+      </div>
+      <p class="hint">★ marks the recommended model for each task. Using the same model for both costs one request per lookup; two different models cost two.</p>
       <div id="aiKeyRow">
         <label>API key<input id="aiKey" class="field" type="password" autocomplete="off" spellcheck="false"></label>
         <div class="ai-keystate"><span id="aiKeyState" class="hint"></span><button type="button" class="btn ghost" id="aiKeyRemove">Remove key</button></div>

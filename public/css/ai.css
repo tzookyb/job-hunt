@@ -66,3 +66,6 @@
 .sug-from{color:var(--muted);text-decoration:line-through}
 .sug-arrow{color:var(--muted)}
 @media (max-width:600px){.sug{grid-template-columns:auto 1fr}.sug-from,.sug-arrow,.sug-to{grid-column:2}.sug-arrow{display:none}}
+.ai-models{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai-models .field+.field{margin-top:6px}
+@media (max-width:600px){.ai-models{grid-template-columns:1fr}}

@@ -506,6 +506,17 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
    a real model.**
 6. Optional native web search per provider.
 
+### Models per task (2026-12-08)
+
+⚙ AI settings has two model dropdowns, **Reading pages (scraping)** and **Analysis (fit and job post)**, each listing
+the provider's `models` (`server/ai/providers.js`; ★ = `for` that task, plus "Default" and "Other…" for any name).
+Settings hold `scrapeModel` / `analysisModel` (old single `model` loads as both; `PUT` still accepts `model` = both).
+**Same model for both → one request, as before. Different → two:** the scrape model turns pages + job post into
+facts and links (`EXTRACT_SCHEMA`), then the analysis model judges those facts against the profile (`ANALYZE_SCHEMA`),
+merged in `server/ai/lookup.js`. Defaults stay one model per provider, so free-tier request limits aren't doubled
+unless the owner picks two. Test button pings each distinct model. Model names in the table are from memory of the
+providers' lists, **not verified with real keys**.
+
 ## Running it
 
 - `npm start`, then http://localhost:4317. Only one server can hold the port: `EADDRINUSE` means an older one is
@@ -539,6 +550,9 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
 ## Work log
 
 Newest first.
+
+- **2026-12-08:** Separate AI model per task (scraping vs analysis), dropdowns with recommendations (see **Models per
+  task**). 3 new tests. Server change: restart needed, then refresh the tab.
 
 - **2026-11-26:** Progress hover in the sheet is now a read-only quick view (relevant stages only, no Relevant switch,
   no add stage, no editing; only ✓ Done works). Company page unchanged. `reopen()` removed from `popover.js`.
