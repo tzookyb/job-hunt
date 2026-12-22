@@ -1,6 +1,7 @@
 // Composition root: wire up every feature, load the data, show the first view.
 import { load } from './store.js';
 import * as router from './router.js';
+import * as navTitle from './views/navTitle.js';
 import * as header from './views/header.js';
 import * as fields from './views/fields.js';
 import * as sheet from './views/sheet.js';
@@ -23,6 +24,6 @@ import * as aiNotes from './views/aiNotes.js';
 import * as suggestDialog from './views/suggestDialog.js';
 import * as autoStatus from './views/autoStatus.js';
 
-[header, backupButton, fields, sheet, detail, stageList, popover, addCompany, contacts, logoEditor, research, bookmarks, notes, action, cv, cvPreview, deleteDialog, aiSettings, aiNotes, suggestDialog, autoStatus, router].forEach(m => m.init());
+[header, backupButton, fields, sheet, detail, stageList, popover, addCompany, contacts, logoEditor, research, bookmarks, notes, action, cv, cvPreview, deleteDialog, aiSettings, aiNotes, suggestDialog, autoStatus, navTitle, router].forEach(m => m.init());
 await load();
 router.route();

@@ -235,6 +235,8 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
 - **⤓ Back up now** (`views/backupButton.js`): flushes any pending save, then `POST /api/backup`.
 
 ### Company page (`#/c/<id>`, `views/detail.js`)
+- **Name in the top bar** (`views/navTitle.js`; owner, 2026-12-22): once the title scrolls out of sight, the company's
+  logo and name appear next to the app logo; clicking them scrolls to the top.
 - **Header:** (no back button: the app logo + name in the top bar goes to the sheet; owner, 2026-12-22) a big logo (click to paste an image URL — `views/logoEditor.js`; Enter saves, Esc restores,
   empty removes), the name, the status and "↻ Look up" (fills only empty fields).
 - **Fields:** position, last interaction, Reason (when closed), website, careers link, comments.
