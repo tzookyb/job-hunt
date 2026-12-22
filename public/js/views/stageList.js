@@ -1,10 +1,10 @@
 // A company's own stages: done ✓, name, when, duration, remote/onsite, interviewer, position, comment, reorder
-// (drag ⋮⋮ or ↑↓), delete, and an always-blank last row that becomes a stage once anything is filled in. `quickListHtml` is the read-only version for the sheet's popover.
+// (drag ⋮⋮), delete, and an always-blank last row that becomes a stage once anything is filled in. `quickListHtml` is the read-only version for the sheet's popover.
 import { esc, today } from '../util.js';
 import { mainEl, delegate, $$ } from '../dom.js';
 import { getState, save } from '../store.js';
 import { emit } from '../bus.js';
-import { newStep, removeStep, moveStep, dropStep, stepById, stepHasData, stepDuration, formatDuration, MODES } from '../model/stages.js';
+import { newStep, removeStep, dropStep, stepById, stepHasData, stepDuration, formatDuration, MODES } from '../model/stages.js';
 import { setStageDone } from '../model/company.js';
 import { parseTime, combineMeeting } from '../model/meetings.js';
 import { noteProgress } from '../model/autoStatus.js';
@@ -42,7 +42,7 @@ const textInput = (x, field, label) =>
   `<input class="scomment" data-st="${field}" value="${esc(x[field])}" placeholder="${label.toLowerCase()}…" aria-label="${label}" title="${esc(x[field])}">`;
 
 const GRIP = '<td class="grip" title="Drag to reorder">⋮⋮</td>';
-const ACTIONS = '<button class="icon up" title="Move up">↑</button><button class="icon down" title="Move down">↓</button><button class="icon sdel" title="Delete stage">✕</button>';
+const ACTIONS = '<button class="icon sdel" title="Delete stage">✕</button>';
 
 // Who, where and how long: every stage but Application, which isn't an interview.
 const interviewCells = x => `
@@ -161,11 +161,6 @@ function initEditing(main) {
 }
 
 function initReorder(main) {
-  delegate(main, 'click', '.srow .up, .srow .down', (e, el) => {
-    const { c, s } = stepOf(el);
-    if (moveStep(c, s.id, el.classList.contains('up') ? -1 : 1)) changed(c);
-  });
-
   // drag & drop: rows only become draggable while the ⋮⋮ handle is held
   let drag = null;
   const clearMarks = () => $$('.drop-before,.drop-after', main).forEach(r => r.classList.remove('drop-before', 'drop-after'));

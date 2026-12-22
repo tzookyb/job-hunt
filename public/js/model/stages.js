@@ -39,14 +39,6 @@ export function removeStep(c, id) {
 // Would removing it lose anything beyond the name?
 export const stepHasData = s => !!(s.done || s.meeting || s.duration || s.mode || s.interviewer || s.role || s.comment);
 
-// Move a stage up (-1) or down (+1). The locked stage never moves and nothing passes it.
-export function moveStep(c, id, delta) {
-  const i = c.steps.findIndex(s => s.id === id), j = i + delta;
-  if (i < 0 || j < 0 || j >= c.steps.length || c.steps[i].locked || c.steps[j].locked) return false;
-  [c.steps[i], c.steps[j]] = [c.steps[j], c.steps[i]];
-  return true;
-}
-
 // Drag and drop: put stage `id` before or after `targetId` (never before the locked one).
 export function dropStep(c, id, targetId, after) {
   const s = stepById(c, id), target = stepById(c, targetId);

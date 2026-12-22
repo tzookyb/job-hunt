@@ -8,7 +8,7 @@
 .stbl.edit .sname .scomment{display:block;box-sizing:border-box;width:100%;min-width:200px;font-size:14px}
 .stbl.edit .swho .scomment{width:110px;font-size:13px}
 .stbl.edit .snote{width:100%}
-.stbl.edit .snote .scomment{display:block;width:190px;min-width:100%;font-size:13px;line-height:1.4;resize:none;field-sizing:content;font-family:inherit;color:inherit}
+.stbl.edit .snote .scomment{display:block;box-sizing:border-box;width:100%;min-width:200px;overflow:hidden;font-size:13px;line-height:1.4;resize:none;field-sizing:content;font-family:inherit;color:inherit}
 
 /* duration (15-minute steps) and remote / onsite */
 .dur{display:inline-flex;align-items:center;white-space:nowrap}

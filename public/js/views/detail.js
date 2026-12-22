@@ -53,7 +53,7 @@ export function renderDetail(id) {
     ${notesHtml(c)}
     <div class="dangerzone"><button class="btn ghost danger del-company">Delete company</button></div>
   </div>`;
-  $$('textarea', main).forEach(autosize);
+  $$('textarea:not([data-st])', main).forEach(autosize);   // stage comments size themselves (CSS)
   syncResearchLinks(main, c);
 }
 

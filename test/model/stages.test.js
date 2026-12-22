@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applicationStep, addStep, removeStep, moveStep, dropStep, moveTo, stepHasData, stepDuration, formatDuration } from '../../public/js/model/stages.js';
+import { applicationStep, addStep, removeStep, dropStep, moveTo, stepHasData, stepDuration, formatDuration } from '../../public/js/model/stages.js';
 
 const company = () => {
   const c = { steps: [applicationStep({ id: 'app' })] };
@@ -20,8 +20,6 @@ test('adding a stage needs a name and touches only that company', () => {
 test('the Application stage is never removed, moved or passed', () => {
   const c = company();
   assert.equal(removeStep(c, 'app'), false);
-  assert.equal(moveStep(c, 'app', 1), false);
-  assert.equal(moveStep(c, 'b', -1), false);
   assert.equal(dropStep(c, 'app', 'c', true), false);
   assert.equal(dropStep(c, 'c', 'app', false), true);   // dropped before it → after it
   assert.deepEqual(ids(c), ['app', 'c', 'b']);
@@ -29,7 +27,7 @@ test('the Application stage is never removed, moved or passed', () => {
 
 test('reorder and remove', () => {
   const c = company();
-  assert.equal(moveStep(c, 'b', 1), true);
+  assert.equal(dropStep(c, 'b', 'c', true), true);
   assert.deepEqual(ids(c), ['app', 'c', 'b']);
   assert.equal(removeStep(c, 'c'), true);
   assert.deepEqual(ids(c), ['app', 'b']);
