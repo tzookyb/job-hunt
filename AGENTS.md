@@ -252,7 +252,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   (any field, not only the name), then it becomes a stage in place and a new blank line appears under it. A stage
   without a name shows as "Unnamed stage" in the sheet (`stepLabel()`).
 - **Research icons** (`views/research.js`; owner, 2026-12-22: no Research section): the 3 sites from
-  `config.RESEARCH` (field, label, domain, tooltip) are icons right after the company name. With a link: opens in a
+  `config.RESEARCH` (field, label, domain, tooltip) are icons after the company name, each under a small "Name:" caption, LinkedIn first. With a link: opens in a
   new tab. Without: grey, and a click opens the editor. Hover shows a small ✎ above-right that edits the link
   (Enter saves, Esc restores); the editor has a 🔍 Google `site:` search.
 - **Pending action** (`views/action.js`, `model/action.js`): a box under the progress line — what to do next plus an

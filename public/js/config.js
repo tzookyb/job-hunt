@@ -21,7 +21,7 @@ export const isOpen = c => OPEN.includes(c.status);
 // Company-research sites. The lookup fills the ones it finds; an empty field links to a search instead.
 // field · label · domain (for the site: search) · tooltip
 export const RESEARCH = [
-  { field: 'glassdoorUrl', label: 'Glassdoor', domain: 'glassdoor.com', tip: 'Employee reviews, salaries and real interview questions. The Interviews tab is great prep before each stage.' },
   { field: 'linkedinUrl', label: 'LinkedIn', domain: 'linkedin.com/company', tip: 'Company page: headcount and growth, recent hires, open jobs, and which of your connections work there.' },
+  { field: 'glassdoorUrl', label: 'Glassdoor', domain: 'glassdoor.com', tip: 'Employee reviews, salaries and real interview questions. The Interviews tab is great prep before each stage.' },
   { field: 'crunchbaseUrl', label: 'Crunchbase', domain: 'crunchbase.com/organization', tip: 'Funding rounds, investors and acquisitions. Helps judge runway and how stable the company is.' },
 ];

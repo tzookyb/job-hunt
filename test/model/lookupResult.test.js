@@ -18,7 +18,7 @@ const aiNotes = (job = { title: 'Expert Frontend Engineer', prep: ['System desig
 test('empty fields are filled; nothing to suggest', () => {
   const c = company();
   const r = applyLookup(c, result());
-  assert.deepEqual(r.filled, ['website', 'logo', 'Glassdoor', 'LinkedIn', 'Crunchbase']);
+  assert.deepEqual(r.filled, ['website', 'logo', 'LinkedIn', 'Glassdoor', 'Crunchbase']);
   assert.deepEqual(r.suggestions, []);
   assert.equal(c.crunchbaseUrl, 'https://www.crunchbase.com/organization/acme');   // a guess may fill an empty field
 });

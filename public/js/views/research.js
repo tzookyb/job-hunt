@@ -17,8 +17,10 @@ const ICONS = {
 const siteSearch = (c, domain) => 'https://www.google.com/search?q=' + encodeURIComponent(`${c.name || ''} site:${domain}`);
 
 const sourceHtml = (c, { field, label, domain, tip }) => `<span class="src" data-src="${field}">
+    <span class="srccap">${esc(label)}:</span><span class="srcbox">
     <a class="srcic${c[field] ? '' : ' off'}" ${c[field] ? `href="${esc(href(c[field]))}"` : 'role="button" tabindex="0"'} target="_blank" rel="noopener" aria-label="${esc(label)}" title="${esc(label)}${c[field] ? '' : ' (not set)'}: ${esc(tip)}">${ICONS[field]}</a>
     <button class="srcedit" title="Change the ${esc(label)} link" aria-label="Change the ${esc(label)} link">✎</button>
+    </span>
     <span class="srcpop">
       <input class="field" data-f="${field}" value="${esc(c[field])}" placeholder="${esc(label)} link — Enter to save, Esc to cancel">
       <a class="srcfind" target="_blank" rel="noopener" href="${esc(siteSearch(c, domain))}" title="Search Google for it">🔍</a>
