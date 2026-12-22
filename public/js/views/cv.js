@@ -1,7 +1,7 @@
 // The CV sent with an application. It sits on the company's Application stage row (stage list and the sheet's
 // progress popover): drop a file on the row, or click "📎 CV" to upload one or reuse one you sent before.
 // Each version is stored as-is in user-data/cvs/, so you can always see exactly what a company got.
-// Clicking the chip previews it (views/cvPreview.js); "Change CV" there reopens the menu.
+// Clicking the chip previews it (views/cvPreview.js); Delete there removes it, to attach another.
 import { esc, today } from '../util.js';
 import { mainEl, delegate, $ } from '../dom.js';
 import { getState, getMode, save } from '../store.js';
@@ -23,7 +23,7 @@ export function cvSlotHtml(c) {
   if (uploading.has(c.id)) return '<span class="cvslot"><span class="cvbusy">Uploading CV…</span></span>';
   const cv = companyCv(getState(), c);
   if (!cv) return '<span class="cvslot"><button class="cvadd" title="Attach the CV you sent: click, or drop a file on this row">📎 CV</button></span>';
-  return `<span class="cvslot has"><button class="cvchip" data-cvopen="${cv.id}" data-cvchange title="Preview ${esc(cv.name)} (Space)">CV</button></span>`;
+  return `<span class="cvslot has"><button class="cvchip" data-cvopen="${cv.id}" data-cvown title="Preview ${esc(cv.name)} (Space)">CV</button></span>`;
 }
 
 const changed = c => emit('company:changed', c);
@@ -113,7 +113,6 @@ function initDrop(main) {
 export function init() {
   const main = mainEl();
   initDrop(main);
-  on('cv:change', chip => openMenu(companyOf(chip), chip.closest('.cvslot')));
   // Delete in the preview: for a wrong upload, so it also leaves the reuse list unless another company got it
   on('cv:delete', chip => {
     const c = companyOf(chip), id = c.cv;

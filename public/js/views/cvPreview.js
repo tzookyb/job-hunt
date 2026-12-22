@@ -38,10 +38,9 @@ export function openCvPreview(id, from = null) {
     <div class="ql-bar">
       <div class="ql-title"><b title="${esc(cv.name)}">${esc(cv.name)}</b>
         <span>${esc([dateLabel(cv.addedAt) && 'Added ' + dateLabel(cv.addedAt), formatSize(cv.size), sent.length ? 'Sent to ' + sent.join(', ') : 'Not attached to any company'].filter(Boolean).join(' · '))}</span></div>
-      ${from?.hasAttribute('data-cvchange') ? '<button class="btn ghost ql-change" title="Pick another CV, upload one, or remove it">Change CV</button>' : ''}
       <a class="btn ghost" href="${src}" target="_blank" rel="noopener" title="Open in a new tab">Open ↗</a>
       <a class="btn ghost" href="${src}" download="${esc(cv.name)}">Download</a>
-      ${from?.hasAttribute('data-cvchange') ? '<button class="btn ghost danger ql-delete" title="Remove this CV from this company">Delete</button>' : ''}
+      ${from?.hasAttribute('data-cvown') ? '<button class="btn ghost danger ql-delete" title="Remove this CV from this company">Delete</button>' : ''}
       <button class="icon ql-close" title="Close (Space or Esc)">✕</button>
     </div>
     <div class="ql-body">${bodyHtml(cv)}</div>
@@ -69,12 +68,11 @@ export function init() {
   document.addEventListener('click', e => {
     const el = e.target.closest?.('[data-cvopen]');
     if (el) { e.preventDefault(); e.stopPropagation(); openCvPreview(el.dataset.cvopen, el); return; }
-    const action = box && e.target.closest('.ql-change, .ql-delete');
-    if (action) {
-      const chip = opener, del = action.classList.contains('ql-delete');
-      if (del && !confirm('Delete this CV from this company?')) return;
+    if (box && e.target.closest('.ql-delete')) {
+      const chip = opener;
+      if (!confirm('Delete this CV from this company?')) return;
       closeCvPreview();
-      if (chip?.isConnected) emit(del ? 'cv:delete' : 'cv:change', chip);
+      if (chip?.isConnected) emit('cv:delete', chip);
       return;
     }
     if (box && (e.target === box || e.target.closest('.ql-close'))) closeCvPreview();

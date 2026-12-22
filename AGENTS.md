@@ -280,7 +280,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   👁 preview, ✕ forgets an unused entry — the file stays on disk), or remove it from this company. Dropping a file on
   the row uploads it; while a file is dragged over the page, the slot gets a dashed outline, and a file dropped
   anywhere else is swallowed so the browser doesn't navigate away. With a CV the slot is a small "CV" pill (file name on hover only, so the stage name column stays narrow; owner, 2026-12-22); clicking it opens a
-  **Quick Look–style preview** (no ▾ next to the pill; its "Change CV" button opens the menu; "Delete" asks, removes it from the company and, if no other company has it,
+  **Quick Look–style preview** (no ▾ next to the pill; to change the CV, "Delete" then pick again (no "Change CV" button, owner). "Delete" asks, removes it from the company and, if no other company has it,
   from the reuse list, keeping the file on disk; owner, 2026-12-22)
   (owner asked for macOS-Space feel): PDFs in an iframe, images inline, other types
   get a Download fallback. Space / Esc / backdrop click closes and returns focus to the chip, so Space toggles it.
@@ -566,6 +566,7 @@ providers' lists, **not verified with real keys**.
 
 Newest first.
 
+- **2026-12-22:** "Change CV" button removed from the preview (owner). Front-end only: refresh.
 - **2026-12-22:** Delete button in the CV preview (owner). Front-end only: refresh.
 - **2026-12-22:** CV is one pill, no arrow: with a CV it previews ("Change CV" inside), without one it opens the
   menu. Also in the progress popover. Front-end only: refresh.
