@@ -80,7 +80,7 @@ export function createSettings({ file, secrets, providers = PROVIDERS }) {
     const p = find(s.provider);
     if (!p) return null;
     const scrapeModel = s.scrapeModel || p.model, analysisModel = s.analysisModel || p.model;
-    return { ...s, kind: p.kind, needsKey: p.needsKey, baseURL: p.baseURL, scrapeModel, analysisModel, model: analysisModel };
+    return { ...s, kind: p.kind, needsKey: p.needsKey, baseURL: p.baseURL, scrapeModel, analysisModel, model: analysisModel, fallbackModel: p.model };
   };
 
   return { read, view, update, resolve };

@@ -438,9 +438,13 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
   first lookup already analyzes the role. On the company page, adding/changing the job post doesn't re-run
   anything by itself: an **"Analyze this job post"** button appears (owner chose a button over auto-run — each run
   is one free-tier request).
+- **Overloaded model (2026-12-22):** when the chosen model times out (60 s) or answers 5xx, the lookup retries once
+  with the provider's default model (`fallbackModel`; Gemini → flash-lite). `ai.model` and `aiNote` say so; if both
+  fail, `aiError` carries both errors. Other errors (key, rate limit, model name) don't switch. Added for
+  `gemini-3.8-flash` 503s on the free tier.
 - **If the AI call fails**, the lookup still returns the plain results plus `aiError` (shown in the loader and the
   AI notes); the previous `c.ai` is kept. A lookup never does worse than without AI.
-- The loader allows 150 s for an AI lookup (60 s plain).
+- The loader allows 270 s for an AI lookup (60 s plain).
 
 **API (all under `/api/`, so the guard covers them):**
 - `GET /api/settings` → `{ provider, model, hasKey, keyHint, keySource, webSearch, keys, providers }`.
@@ -559,6 +563,8 @@ providers' lists, **not verified with real keys**.
 ## Work log
 
 Newest first.
+
+- **2026-12-22:** AI lookup switches to the provider's default model on timeout/5xx. Server change: restart, refresh.
 
 - **2026-12-22:** Prepare button per stage with a ready prompt (see **Company page**). Front-end only: refresh.
 

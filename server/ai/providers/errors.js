@@ -20,7 +20,7 @@ export async function fromResponse(res, key) {
   if (s === 401 || s === 403) return new AiError('The provider refused the API key' + said, { code: 'auth' });
   if (s === 404) return new AiError('Model or endpoint not found — check the model name' + said, { code: 'model' });
   if (s === 429) return new AiError('Rate limited or out of credit — try again later' + said, { code: 'rate' });
-  if (s >= 500) return new AiError(`The provider had an error (${s})` + said);
+  if (s >= 500) return new AiError(`The provider had an error (${s})` + said, { code: 'server' });
   return new AiError(`The provider said no (${s})` + said, { code: s === 400 ? 'request' : 'provider' });
 }
 

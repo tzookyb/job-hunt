@@ -44,7 +44,7 @@ test('provider errors become plain messages, with the key scrubbed', async () =>
     [401, 'auth', /refused the API key/],
     [404, 'model', /Model or endpoint not found/],
     [429, 'rate', /Rate limited/],
-    [500, 'provider', /had an error \(500\)/],
+    [500, 'server', /had an error \(500\)/],
     [400, 'request', /said no \(400\)/],
   ];
   for (const [status, code, msg] of cases) {

@@ -14,6 +14,9 @@ import { htmlToText, jobPostingFromLd, titleOf, fence } from './pageText.js';
 const PAGES = ['', '/about', '/careers'];
 const PAGE_CHARS = 6000, JOB_CHARS = 20_000, PROFILE_CHARS = 8000, MIN_JOB_CHARS = 300;
 const LINK_FIELDS = SITES.map(s => s.field);
+// When there is another model to switch to, don't wait the full default time: the page has to outlast both tries.
+const SWITCH_AFTER = 60e3;
+const SWITCH_ON = ['timeout', 'server'];   // no answer in time, or a 5xx: the model is overloaded, not misconfigured
 
 const list = { type: 'array', items: { type: 'string' } };
 export const SCHEMA = {
@@ -177,19 +180,43 @@ export function createAiLookup({ settings, secrets, lookup, get = httpGet, compl
     const user = userParts.join('\n\n');
     const base = { kind: s.kind, key, baseURL: s.baseURL, signal };
     const split = s.scrapeModel !== s.analysisModel;
-    let raw;
+    const switched = [];   // chosen models that didn't answer and were replaced by the provider's default
+    // → { answer, model }: the chosen model, or the provider's default when the chosen one times out or has a 5xx.
+    const ask = async opts => {
+      const spare = s.fallbackModel;
+      if (!spare || spare === opts.model) return { answer: await complete(opts), model: opts.model };
+      try { return { answer: await complete({ ...opts, timeout: SWITCH_AFTER }), model: opts.model }; }
+      catch (e) {
+        if (!SWITCH_ON.includes(e.code)) throw e;
+        log(`[ai] Lookup "${name}": ${opts.model} failed (${e.message}); trying ${spare}`);
+        try {
+          const answer = await complete({ ...opts, model: spare, timeout: SWITCH_AFTER });
+          switched.push(opts.model);
+          return { answer, model: spare };
+        } catch (second) {
+          if (second.code === 'cancelled') throw second;
+          const why = x => (x instanceof AiError ? x.message : 'Unexpected error from the AI provider');
+          throw new AiError(`${opts.model}: ${why(e)}. Then ${spare}: ${why(second)}`, { code: second.code });
+        }
+      }
+    };
+    let raw, readModel = s.scrapeModel, judgeModel = s.analysisModel;
     try {
-      if (!split) raw = await complete({ ...base, model: s.analysisModel, system: SYSTEM, user, schema: SCHEMA });
-      else {
-        const facts = await complete({ ...base, model: s.scrapeModel, system: SYSTEM_EXTRACT, user: userParts.slice(0, 3).join('\n\n'), schema: EXTRACT_SCHEMA });
+      if (!split) {
+        ({ answer: raw, model: judgeModel } = await ask({ ...base, model: s.analysisModel, system: SYSTEM, user, schema: SCHEMA }));
+        readModel = judgeModel;
+      } else {
+        const { answer: facts, model: factsModel } = await ask({ ...base, model: s.scrapeModel, system: SYSTEM_EXTRACT, user: userParts.slice(0, 3).join('\n\n'), schema: EXTRACT_SCHEMA });
+        readModel = factsModel;
         const f = facts && typeof facts === 'object' ? facts : {};
         const factsJob = job && f.job && typeof f.job === 'object' ? f.job : null;
-        const judged = await complete({
+        const { answer: judged, model: usedModel } = await ask({
           ...base, model: s.analysisModel, system: SYSTEM_ANALYZE, schema: ANALYZE_SCHEMA,
           user: [`Company: ${name}${website ? ` (${website})` : ''}`,
             `<facts>\n${fence(JSON.stringify({ whatTheyDo: f.whatTheyDo, stage: f.stage, job: factsJob }))}\n</facts>`,
             userParts[3]].join('\n\n'),
         });
+        judgeModel = usedModel;
         const j = judged && typeof judged === 'object' ? judged : {};
         raw = { ...f, summary: j.summary, fit: j.fit, job: factsJob && { ...factsJob, ...(j.job && typeof j.job === 'object' ? pick(j.job, JOB_JUDGED) : {}) } };
       }
@@ -209,14 +236,15 @@ export function createAiLookup({ settings, secrets, lookup, get = httpGet, compl
     if (!job) answer.job = null;
     else if (answer.job) Object.assign(answer.job, { source: job.source, ...(job.url ? { url: job.url } : {}), snapshot: job.text });
 
+    const aiNote = switched.length ? `${switched.join(', ')} didn't answer, used ${s.fallbackModel}` : '';
     const ai = {
       summary: answer.summary, whatTheyDo: answer.whatTheyDo, stage: answer.stage, fit: answer.fit, job: answer.job,
       sources: pages.map(p => p.url).concat(job?.url ? [job.url] : []),
-      model: `${s.provider}/${s.analysisModel}${split ? ` (read with ${s.scrapeModel})` : ''}`, at: now().toISOString(),
+      model: `${s.provider}/${judgeModel}${readModel !== judgeModel ? ` (read with ${readModel})` : ''}${aiNote ? ` · ${aiNote}` : ''}`, at: now().toISOString(),
     };
     log(`[ai] Lookup "${name}" with ${ai.model}: read ${pages.length} page(s), job post ${job ? job.source : 'none'}, ` +
       `links ${Object.entries(checked).map(([f, r]) => `${f.replace(/Url$/, '')} ${r ? r.status : 'rejected'}`).join(', ') || 'none proposed'}`);
-    return { website, logo: naive.logo, links, log: notes, source: naive.source, ai };
+    return { website, logo: naive.logo, links, log: notes, source: naive.source, ai, ...(aiNote ? { aiNote } : {}) };
   };
 }
 

@@ -247,3 +247,32 @@ test('different models, no job post: analysis gets no job', async () => {
   await settings.update({ scrapeModel: 'a', analysisModel: 'b' });
   assert.equal((await aiLookup({ name: 'Acme' })).ai.job, null);
 });
+
+test('a chosen model that times out or has a 5xx is replaced by the provider default, and the result says so', async () => {
+  for (const code of ['timeout', 'server']) {
+    const { aiLookup, calls, settings } = await setup({ provider: 'gemini', answer: o => {
+      if (o.model === 'gemini-3.8-flash') throw new AiError('overloaded', { code });
+      return goodAnswer;
+    } });
+    await settings.update({ scrapeModel: 'gemini-3.5-flash-lite', analysisModel: 'gemini-3.8-flash' });
+    const r = await aiLookup({ name: 'Acme' });
+    assert.deepEqual(calls.map(c => c.model), ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    assert.equal(r.aiError, undefined);
+    assert.equal(r.aiNote, "gemini-3.8-flash didn't answer, used gemini-3.5-flash-lite");
+    assert.equal(r.ai.model, `gemini/gemini-3.5-flash-lite · ${r.aiNote}`);
+  }
+});
+
+test('both models failing shows both errors; other errors do not switch', async () => {
+  const run = async code => {
+    const { aiLookup, calls, settings } = await setup({ provider: 'gemini', answer: o => { throw new AiError(`no from ${o.model}`, { code }); } });
+    await settings.update({ model: 'gemini-3.8-flash' });
+    return { r: await aiLookup({ name: 'Acme' }), calls };
+  };
+  const down = await run('server');
+  assert.equal(down.calls.length, 2);
+  assert.equal(down.r.ai, null);
+  assert.equal(down.r.aiError, 'gemini-3.8-flash: no from gemini-3.8-flash. Then gemini-3.5-flash-lite: no from gemini-3.5-flash-lite');
+  const rate = await run('rate');
+  assert.equal(rate.calls.length, 1);
+});

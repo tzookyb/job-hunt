@@ -13,7 +13,7 @@ import { RESEARCH, STATUSES } from '../config.js';
 
 const NEW_STATUS = 'interested';   // most companies start as "thinking of applying"
 
-const LOOKUP_TIMEOUT = 60_000, AI_TIMEOUT = 150_000;   // the AI lookup = the plain lookup + one model request
+const LOOKUP_TIMEOUT = 60_000, AI_TIMEOUT = 270_000;   // the AI lookup = the plain lookup + up to two model requests, each may retry
 const FIELDS = [['website', 'website'], ['logo', 'logo'], ...RESEARCH.map(r => [r.field, r.label])];
 let controller = null;
 
@@ -67,7 +67,8 @@ export async function runLookup(c) {
   noteAiError(c.id, aiError ? 'AI notes not updated: ' + aiError : '');
   if (filled.length) save();
   const found = filled.length ? 'Found: ' + filled.join(', ') : 'Nothing new found';
-  await hideLoader(aiError ? `${found} · AI failed: ${aiError}` : found, aiError ? 2500 : 900);
+  const note = aiError ? `AI failed: ${aiError}` : info.aiNote || '';
+  await hideLoader(note ? `${found} · ${note}` : found, note ? 2500 : 900);
 
   const picked = await askSuggestions(c, suggestions);
   if (picked.length) { acceptSuggestions(c, picked); save(); }
