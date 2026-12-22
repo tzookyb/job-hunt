@@ -1,20 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize } from '../../public/js/model/normalize.js';
-import { applicationStageId, addCv, companyCv, cvUsage, cvsNewestFirst, forgetCv, formatSize, PREVIEWABLE } from '../../public/js/model/cvs.js';
+import { addCv, companyCv, cvUsage, cvsNewestFirst, forgetCv, formatSize, PREVIEWABLE } from '../../public/js/model/cvs.js';
 
-const state = names => normalize({ stageDefaultsV2: true, stages: names.map((name, i) => ({ id: 's' + i, name })), companies: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }).data;
-
-test('the CV goes with the locked Application stage', () => {
-  assert.equal(applicationStageId(state(['HR', 'Application', 'Tech'])), 's1');
-  assert.equal(applicationStageId(state(['HR', ' applied '])), 's1');
-  const d = state(['Phone', 'Tech']);   // no Application stage yet → one is added, first
-  assert.equal(applicationStageId(d), d.stages[0].id);
-  assert.equal(d.stages[0].name, 'Application');
-});
+const state = () => normalize({ companies: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }).data;
 
 test('old data loads with an empty library and no CV per company', () => {
-  const d = state(['Applied']);
+  const d = state();
   assert.deepEqual(d.cvs, []);
   assert.equal(d.companies[0].cv, '');
   // a company pointing at a missing library entry is cleared
@@ -24,7 +16,7 @@ test('old data loads with an empty library and no CV per company', () => {
 });
 
 test('the same stored file is listed once; companies share it', () => {
-  const d = state(['Applied']);
+  const d = state();
   const [a, b] = d.companies;
   const v1 = addCv(d, { file: '1111.pdf', size: 2048, name: 'CV.pdf' }, '2026-10-20');
   assert.equal(addCv(d, { file: '1111.pdf', size: 2048, name: 'CV copy.pdf' }, '2026-10-26'), v1);

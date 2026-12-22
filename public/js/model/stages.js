@@ -1,70 +1,76 @@
-// The shared stage list and each company's own order of it. Pure functions over the app state.
+// Each company owns its list of stages (`c.steps`): there is no shared list. Pure functions, no DOM.
 import { uid } from '../util.js';
-import { blankStage } from './normalize.js';
 
-// The Application stage is locked: always first, on for every company, and it can't be renamed, switched off,
-// moved or deleted. `normalize()` keeps it that way; the helpers below refuse to break it.
-export const lockedStageId = state => state.stages.find(s => s.locked)?.id || null;
+export const LOCKED_NAME = 'Application';
+export const MODES = [['remote', 'Remote'], ['onsite', 'Onsite']];
+export const DURATION_STEP = 15;   // minutes
 
-// Adds a stage to the shared list. Every company gets it, switched on only for `forCompany` (the one it was added
-// from). If a stage with that name exists, it is just switched on for `forCompany`.
-export function addStage(state, name, forCompany = null) {
+export const newStep = (name, extra = {}) => ({
+  id: uid(), name, done: false,
+  meeting: '',      // "when?": "YYYY-MM-DD" or "YYYY-MM-DDTHH:mm"
+  duration: 0,      // minutes, 0 = not set
+  mode: '',         // 'remote' | 'onsite' | '' = not set
+  interviewer: '', role: '', comment: '', ...extra,
+});
+
+// The Application stage is locked: always the first one, and it can't be renamed, moved or removed.
+export const applicationStep = (extra = {}) => newStep(LOCKED_NAME, { locked: true, ...extra });
+
+export const stepById = (c, id) => c.steps.find(s => s.id === id) || null;
+
+export function addStep(c, name) {
   name = String(name || '').trim();
   if (!name) return null;
-  const existing = state.stages.find(s => s.name.toLowerCase() === name.toLowerCase());
-  if (existing) {
-    if (forCompany) forCompany.stages[existing.id].enabled = true;
-    return existing;
-  }
-  const s = { id: uid(), name, defaultOn: false };
-  state.stages.push(s);
-  for (const c of state.companies) {
-    c.order.push(s.id);
-    c.stages[s.id] = blankStage(c === forCompany);
-  }
+  const s = newStep(name);
+  c.steps.push(s);
   return s;
 }
 
-// Companies that would lose something if stage `id` were deleted: a ✓, a meeting or a comment — even where the
-// stage is switched off. → [{ company, done, meeting, comment }]
-export function stageUsage(state, id) {
-  return state.companies
-    .map(c => ({ company: c, ...c.stages[id] }))
-    .filter(x => x.done || x.meeting || x.comment)
-    .map(({ company, done, meeting, comment }) => ({ company, done: !!done, meeting: meeting || '', comment: comment || '' }));
-}
-
-export function deleteStage(state, id) {
-  if (id === lockedStageId(state)) return false;
-  state.stages = state.stages.filter(s => s.id !== id);
-  for (const c of state.companies) {
-    c.order = c.order.filter(x => x !== id);
-    delete c.stages[id];
-  }
+export function removeStep(c, id) {
+  const s = stepById(c, id);
+  if (!s || s.locked) return false;
+  c.steps = c.steps.filter(x => x !== s);
   return true;
 }
 
-// Swap an item with its neighbour (delta -1 = up, +1 = down). Returns false at the edges, or when either item is
-// `fixed` (the locked stage: it never moves and nothing passes it).
-export function moveBy(list, index, delta, fixed = null) {
-  const j = index + delta;
-  if (index < 0 || j < 0 || j >= list.length) return false;
-  if (fixed != null && (list[index] === fixed || list[j] === fixed)) return false;
-  [list[index], list[j]] = [list[j], list[index]];
+// Would removing it lose anything beyond the name?
+export const stepHasData = s => !!(s.done || s.meeting || s.duration || s.mode || s.interviewer || s.role || s.comment);
+
+// Move a stage up (-1) or down (+1). The locked stage never moves and nothing passes it.
+export function moveStep(c, id, delta) {
+  const i = c.steps.findIndex(s => s.id === id), j = i + delta;
+  if (i < 0 || j < 0 || j >= c.steps.length || c.steps[i].locked || c.steps[j].locked) return false;
+  [c.steps[i], c.steps[j]] = [c.steps[j], c.steps[i]];
   return true;
 }
 
-// Move `id` before or after `targetId` inside a list of ids. The `fixed` id never moves, and dropping before it
-// lands right after it instead.
-export function moveTo(ids, id, targetId, after, fixed = null) {
-  if (id === targetId || (fixed != null && id === fixed)) return ids;
-  if (fixed != null && targetId === fixed) after = true;
+// Drag and drop: put stage `id` before or after `targetId` (never before the locked one).
+export function dropStep(c, id, targetId, after) {
+  const s = stepById(c, id), target = stepById(c, targetId);
+  if (!s || !target || s === target || s.locked) return false;
+  const rest = c.steps.filter(x => x !== s);
+  rest.splice(rest.indexOf(target) + (after || target.locked ? 1 : 0), 0, s);
+  c.steps = rest;
+  return true;
+}
+
+// Move `id` before or after `targetId` inside a list of ids (used to reorder the sheet's columns).
+export function moveTo(ids, id, targetId, after) {
+  if (id === targetId) return ids;
   const out = ids.filter(x => x !== id);
   out.splice(out.indexOf(targetId) + (after ? 1 : 0), 0, id);
   return out;
 }
 
-export function applyOrderToAll(state) {
-  const order = state.stages.map(s => s.id);
-  for (const c of state.companies) c.order = [...order];
+// The ▲ / ▼ buttons: to the next 15-minute mark in that direction. An odd value (20) goes to 30 or 15.
+export function stepDuration(minutes, delta) {
+  const m = Number(minutes) || 0;
+  const next = delta > 0 ? Math.floor(m / DURATION_STEP) + 1 : Math.ceil(m / DURATION_STEP) - 1;
+  return Math.max(0, next * DURATION_STEP);
+}
+
+// 90 → "1h 30m", 45 → "45m", 0 → ""
+export function formatDuration(minutes) {
+  const m = Number(minutes) || 0;
+  return [m >= 60 ? `${Math.floor(m / 60)}h` : '', m % 60 ? `${m % 60}m` : ''].filter(Boolean).join(' ');
 }

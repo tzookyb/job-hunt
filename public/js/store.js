@@ -49,7 +49,7 @@ export async function writeNow() {
   const body = JSON.stringify(state, null, 2);
   if (mode === 'server') {
     try { await api.putData(body); status('Saved ✓'); }
-    catch { status('Save failed — is the server running?', true); }
+    catch (e) { status(e instanceof TypeError ? 'Save failed — is the server running?' : e.message, true); }
   } else {
     try { localStorage.setItem(LOCAL_KEY, body); status('Saved in browser ✓'); }
     catch { status('Save failed', true); }

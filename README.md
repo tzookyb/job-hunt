@@ -16,9 +16,9 @@ step.
 - **The exact CV you sent.** Drop a CV file on a company's Applied row (or click 📎 CV) and that version is kept,
   even if you edit your CV later. Reuse it for similar companies in one click, and click the chip to preview it
   Quick Look–style (Space or Esc closes).
-- **Hiring stages that match reality.** A shared stage list (Applied, HR, Tech phone, Home assignment…) that each
-  company can reorder or switch off. Hover the Progress bar to tick stages, switch one on or off (the switch sits right next to the stage name), set a meeting ("when?"), add comments,
-  drag to reorder, or add a stage on the spot.
+- **Stages per company.** Every process is different, so each company has its own stage table, starting with
+  Application. Add stages as you learn about them: name, done, when, duration (15-minute steps), remote or onsite,
+  interviewer and their position, and a comment. Drag to reorder. Hover Progress for a quick view.
 - **What's next at a glance.** The Next up column shows the earliest upcoming meeting (highlighted for today
   and tomorrow), and Last interaction turns amber after a week of silence. Ticking a stage counts as an interaction.
 - **Three tables that sort themselves.** In process on top, Interested & approached me in the middle, and Rejected,
@@ -27,9 +27,7 @@ step.
 - **Add a company by name.** A naive lookup fills in the website, logo and research links (Glassdoor, LinkedIn,
   Crunchbase…), mostly from Wikidata. Anything it can't find gets a one-click search.
 - **A page per company:** points of contact (📞 call and WhatsApp Web links generated from the phone number), three
-  research sites with explanations, the stage list, and free-text note sections for interview prep.
-- **Safe stage changes.** Deleting a stage that companies have data on lists them first, so you can sort things out
-  before deleting.
+  research sites with explanations, the stage table, and free-text note sections for interview prep.
 - **Sort and reorder** any column, **search** across everything (`/`), and a **bookmarks drawer** (`B`) for job
   boards, salary calculators or your CV.
 - **AI lookup (optional, free).** Bring a free API key and the lookup also writes read-only **AI notes**: what the
@@ -41,8 +39,8 @@ step.
 | Progress quick view | Company page |
 |---|---|
 | ![Progress quick view](docs/screenshots/progress-popover.png) | ![Company page](docs/screenshots/company.png) |
-| **Stage delete warning** | **Bookmarks drawer** |
-| ![Stage delete warning](docs/screenshots/stage-warning.png) | ![Bookmarks](docs/screenshots/bookmarks.png) |
+| **Bookmarks drawer** | |
+| ![Bookmarks](docs/screenshots/bookmarks.png) | |
 
 ## Run it
 

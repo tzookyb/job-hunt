@@ -1,89 +1,55 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize } from '../../public/js/model/normalize.js';
-import { addStage, deleteStage, moveBy, moveTo, applyOrderToAll, stageUsage, lockedStageId } from '../../public/js/model/stages.js';
+import { applicationStep, addStep, removeStep, moveStep, dropStep, moveTo, stepHasData, stepDuration, formatDuration } from '../../public/js/model/stages.js';
 
-const state = () => normalize({
-  stageDefaultsV2: true,
-  stages: [{ id: 'a', name: 'Applied', defaultOn: true }, { id: 'b', name: 'HR phone', defaultOn: true }],
-  companies: [{ id: 'open', status: 'active' }, { id: 'gone', status: 'rejected' }],
-}).data;
+const company = () => {
+  const c = { steps: [applicationStep({ id: 'app' })] };
+  for (const n of ['b', 'c']) addStep(c, n).id = n;
+  return c;
+};
+const ids = c => c.steps.map(s => s.id);
 
-test('a new stage reaches every company, switched on only where it was added', () => {
-  const s = state();
-  const [here, other] = s.companies;
-  const st = addStage(s, '  CTO meeting ', here);
-  assert.equal(st.name, 'CTO meeting');
-  assert.equal(st.defaultOn, false);
-  assert.equal(other.order.at(-1), st.id);
-  assert.equal(here.stages[st.id].enabled, true);
-  assert.equal(other.stages[st.id].enabled, false);
+test('adding a stage needs a name and touches only that company', () => {
+  const c = company(), other = company();
+  assert.equal(addStep(c, '   '), null);
+  assert.equal(addStep(c, ' CTO ').name, 'CTO');
+  assert.equal(c.steps.length, 4);
+  assert.equal(other.steps.length, 3);
 });
 
-test('adding an existing name reuses it and switches it on for that company', () => {
-  const s = state();
-  s.companies[0].stages.b.enabled = false;
-  assert.equal(addStage(s, 'hr PHONE', s.companies[0]).id, 'b');
-  assert.equal(s.stages.length, 2);
-  assert.equal(s.companies[0].stages.b.enabled, true);
+test('the Application stage is never removed, moved or passed', () => {
+  const c = company();
+  assert.equal(removeStep(c, 'app'), false);
+  assert.equal(moveStep(c, 'app', 1), false);
+  assert.equal(moveStep(c, 'b', -1), false);
+  assert.equal(dropStep(c, 'app', 'c', true), false);
+  assert.equal(dropStep(c, 'c', 'app', false), true);   // dropped before it → after it
+  assert.deepEqual(ids(c), ['app', 'c', 'b']);
 });
 
-test('deleting a stage removes it everywhere', () => {
-  const s = state();
-  assert.equal(deleteStage(s, 'b'), true);
-  assert.deepEqual(s.stages.map(x => x.id), ['a']);
-  assert.deepEqual(s.companies[0].order, ['a']);
-  assert.equal(s.companies[0].stages.b, undefined);
-});
-
-test('the Application stage is locked: first, on everywhere, never deleted or moved', () => {
-  const { data: s, migrated } = normalize({
-    stageDefaultsV2: true,
-    stages: [{ id: 'h', name: 'HR', defaultOn: true }, { id: 'a', name: 'Application', defaultOn: false }, { id: 't', name: 'Tech' }],
-    companies: [{ id: 'x', order: ['t', 'a', 'h'], stages: { a: { enabled: false, done: true } } }],
-  });
-  assert.equal(migrated, true);
-  assert.deepEqual(s.stages.map(x => [x.id, !!x.locked, x.defaultOn]), [['a', true, true], ['h', false, true], ['t', false, false]]);
-  assert.equal(lockedStageId(s), 'a');
-  const c = s.companies[0];
-  assert.deepEqual(c.order, ['a', 't', 'h']);
-  assert.equal(c.stages.a.enabled, true);
-  assert.equal(c.stages.a.done, true);
-  assert.equal(normalize(s).migrated, false);   // upgrade runs once
-  assert.equal(deleteStage(s, 'a'), false);
-  assert.equal(s.stages.length, 3);
-  assert.equal(moveBy(c.order, 0, 1, 'a'), false);   // can't move it down
-  assert.equal(moveBy(c.order, 1, -1, 'a'), false);  // nothing passes it
-  assert.equal(moveBy(c.order, 1, 1, 'a'), true);
-  assert.deepEqual(moveTo(['a', 'b', 'c'], 'a', 'c', true, 'a'), ['a', 'b', 'c']);
-  assert.deepEqual(moveTo(['a', 'b', 'c'], 'c', 'a', false, 'a'), ['a', 'c', 'b']);   // dropped before it → after it
-});
-
-test('reordering helpers', () => {
-  const list = ['a', 'b', 'c'];
-  assert.equal(moveBy(list, 0, -1), false);
-  assert.equal(moveBy(list, 0, 1), true);
-  assert.deepEqual(list, ['b', 'a', 'c']);
+test('reorder and remove', () => {
+  const c = company();
+  assert.equal(moveStep(c, 'b', 1), true);
+  assert.deepEqual(ids(c), ['app', 'c', 'b']);
+  assert.equal(removeStep(c, 'c'), true);
+  assert.deepEqual(ids(c), ['app', 'b']);
   assert.deepEqual(moveTo(['a', 'b', 'c'], 'a', 'c', true), ['b', 'c', 'a']);
-  assert.deepEqual(moveTo(['a', 'b', 'c'], 'c', 'a', false), ['c', 'a', 'b']);
 });
 
-test('apply the shared order to every company', () => {
-  const s = state();
-  s.companies[0].order = ['b', 'a'];
-  applyOrderToAll(s);
-  assert.deepEqual(s.companies[0].order, ['a', 'b']);
+test('a stage holds data once anything but its name is filled', () => {
+  const [s] = company().steps;
+  assert.equal(stepHasData(s), false);
+  assert.equal(stepHasData({ ...s, interviewer: 'Dana' }), true);
 });
 
-test('stage usage lists companies that would lose a ✓, meeting or comment — even where switched off', () => {
-  const s = state();
-  const [open, gone] = s.companies;
-  open.stages.b = { enabled: false, done: false, comment: 'prep notes', meeting: '' };
-  gone.stages.b = { enabled: true, done: true, comment: '', meeting: '2026-10-24T10:30' };
-  const usage = stageUsage(s, 'b');
-  assert.deepEqual(usage.map(u => [u.company.id, u.done, u.meeting, u.comment]), [
-    ['open', false, '', 'prep notes'],
-    ['gone', true, '2026-10-24T10:30', ''],
-  ]);
-  assert.deepEqual(stageUsage(s, 'a'), []);
+test('duration moves in 15-minute marks and never below zero', () => {
+  assert.equal(stepDuration(0, 1), 15);
+  assert.equal(stepDuration(15, -1), 0);
+  assert.equal(stepDuration(0, -1), 0);
+  assert.equal(stepDuration(20, 1), 30);
+  assert.equal(stepDuration(20, -1), 15);
+  assert.equal(formatDuration(0), '');
+  assert.equal(formatDuration(45), '45m');
+  assert.equal(formatDuration(60), '1h');
+  assert.equal(formatDuration(90), '1h 30m');
 });

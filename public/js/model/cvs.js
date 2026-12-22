@@ -4,13 +4,6 @@ import { uid } from '../util.js';
 
 export const PREVIEWABLE = /\.(pdf|png|jpe?g|txt|md)$/i;
 
-// The stage the CV belongs to: the locked Application stage (older data: the first stage named like "Applied" /
-// "Application", else the first stage).
-export function applicationStageId(state) {
-  const s = state.stages.find(x => x.locked) || state.stages.find(x => /^appl/i.test(String(x.name).trim())) || state.stages[0];
-  return s ? s.id : null;
-}
-
 export const cvById = (state, id) => (id && state.cvs.find(x => x.id === id)) || null;
 export const companyCv = (state, c) => cvById(state, c.cv);
 

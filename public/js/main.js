@@ -9,7 +9,6 @@ import * as stageList from './views/stageList.js';
 import * as notes from './views/notes.js';
 import * as action from './views/action.js';
 import * as popover from './views/popover.js';
-import * as stagesDialog from './views/stagesDialog.js';
 import * as addCompany from './views/addCompany.js';
 import * as contacts from './views/contacts.js';
 import * as logoEditor from './views/logoEditor.js';
@@ -24,6 +23,6 @@ import * as aiNotes from './views/aiNotes.js';
 import * as suggestDialog from './views/suggestDialog.js';
 import * as autoStatus from './views/autoStatus.js';
 
-[header, backupButton, fields, sheet, detail, stageList, popover, stagesDialog, addCompany, contacts, logoEditor, research, bookmarks, notes, action, cv, cvPreview, deleteDialog, aiSettings, aiNotes, suggestDialog, autoStatus, router].forEach(m => m.init());
+[header, backupButton, fields, sheet, detail, stageList, popover, addCompany, contacts, logoEditor, research, bookmarks, notes, action, cv, cvPreview, deleteDialog, aiSettings, aiNotes, suggestDialog, autoStatus, router].forEach(m => m.init());
 await load();
 router.route();

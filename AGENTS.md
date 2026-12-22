@@ -72,14 +72,14 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | `server/lookup/` | Naive company lookup (see below). `index.js` builds it with an injectable `get`. |
 | `public/index.html` | Page shell: header, `<main>`, dialogs, one module script. |
 | `public/favicon.svg` | Crosshair-target icon (navy square, blue rings). |
-| `public/css/` | `base.css` (tokens, buttons, header), `sheet.css`, `stages.css`, `detail.css`, `dialogs.css`, `drawer.css`, `action.css`, `cv.css`. |
+| `public/css/` | `base.css` (tokens, buttons, header), `sheet.css`, `stages.css` (stage table), `detail.css`, `dialogs.css`, `drawer.css`, `action.css`, `cv.css`. |
 | `public/js/main.js` | Composition root: calls each feature's `init()`, loads data, routes. |
 | `public/js/store.js` | Owns the state; `load()`, debounced `save()` (350ms), `writeNow()`; server or localStorage. |
 | `public/js/api.js` | `fetch` wrappers for the server API. |
-| `public/js/bus.js` | Tiny pub/sub: `status`, `render`, `route`, `field`, `company:changed`, `stages:changed`, `meeting:changed`, `company:moved`, `popover:closed`. |
+| `public/js/bus.js` | Tiny pub/sub: `status`, `render`, `route`, `field`, `company:changed`, `stages:changed`, `stage:renamed`, `meeting:changed`, `company:moved`, `popover:closed`. |
 | `public/js/dom.js` | `$`, `$$`, `delegate()`, `autosize()`. |
 | `public/js/router.js` | `#/c/<id>` → company page, otherwise the sheet. |
-| `public/js/config.js` | Default stages, statuses. |
+| `public/js/config.js` | Statuses, research sites. |
 | `public/js/model/` | Pure logic, unit-tested: `normalize`, `company`, `stages`, `progress`, `meetings`, `search`, `sort`, `contacts`, `bookmarks`, `action`, `autoStatus`, `cvs`, `lookupResult` (what a lookup does to a company: fill empty, suggestions, AI notes, "job post changed?"). |
 | `public/js/views/` | One file per UI feature, each with an `init()` that registers its own delegated listeners. |
 | `test/` | `node --test` suites; `test/helpers.js` starts the app against a temp data folder. |
@@ -90,7 +90,7 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | Endpoint | Behaviour |
 |---|---|
 | `GET /api/data` | Returns `data.json`, or `{}` if nothing has been saved yet. Runs the backup check. |
-| `PUT /api/data` | Validates the JSON, runs the backup check, copies the current file to `data.backup.json`, then writes via temp file + rename (atomic). |
+| `PUT /api/data` | Validates the JSON; **409** if the file has a higher `schema` than the body (a tab left open from before a data change); runs the backup check, copies the current file to `data.backup.json`, then writes via temp file + rename (atomic). |
 | `POST /api/backup` | Forces a backup now → `{ name }` (409 if there's no data yet). |
 | `GET /api/lookup?name=X` | Naive lookup → `{ website, logo, links: { <field>: url }, source, log }`; prints a ✓/✗ report per site to the terminal. |
 | `POST /api/cvs?name=<file name>` | Body = the raw file (15 MB max; pdf doc docx odt rtf pages txt md png jpg) → `{ file, size }`. Stored as `user-data/cvs/<sha256[0:16]>.<ext>`; same bytes → same file. |
@@ -130,7 +130,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   - `field` ← after any `data-f` edit (`{ c, field, el }`);
   - `company:changed` ← after a stage edit (views patch just that company); `meeting:changed` patches only the Next
     up cell (so the popover being typed in isn't redrawn);
-  - `stages:changed` ← a stage was added from a company (`{ c }`); `status` → the save-status text.
+  - `stages:changed` ← a stage was added or removed (`{ c }`); `stage:renamed` (`c`); `status` → the save-status text.
   - `company:moved` ← a stage done / meeting set changed the status automatically (`c`); `popover:closed` ← the
     progress popover closed (the sheet moves a row then, not while the popover is being typed in).
 - **`data-f="<field>"` inputs are bound automatically** by `views/fields.js`.
@@ -140,9 +140,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
 
 ```js
 {
-  stages: [{ id, name, defaultOn, locked }],   // shared list; its order is the default for new companies
-                                          // locked = the Application stage (exactly one; see below)
-                                          // defaultOn = switched on for new companies (Applied + HR by default)
+  schema: 2,                              // bump it when the shape changes (the server refuses older saves)
   companies: [{
     id, name, position, website, careersUrl, comments, createdAt,
     lastInteraction: 'YYYY-MM-DD',       // set by hand, or to today when a stage is ticked done
@@ -153,8 +151,14 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
     // (older data may still hold indeedUrl / finderUrl: those fields were removed from the UI, values left alone)
     contacts: [{ id, name, role, phone, linkedin }],   // phone in international format
     status: 'interested'|'approached'|'active'|'rejected'|'withdrawn'|'cold',   // 'active' = "In process", 'cold' = "Gone cold"
-    order: [stageId...],                  // this company's own stage order
-    stages: { [stageId]: { enabled, done, comment, meeting: 'YYYY-MM-DDTHH:mm' } },   // enabled = applies to this company
+    steps: [{                             // this company's own stages, in order; the first is the locked "Application"
+      id, name, done, comment,
+      meeting: 'YYYY-MM-DDTHH:mm',        // '' or a date alone is fine too
+      duration,                           // minutes, 0 = unset; the arrows move on 15-minute marks
+      mode: ''|'remote'|'onsite',
+      interviewer, role,                  // role = the interviewer's position
+      locked,                             // only on Application
+    }],
     notes: [{ id, title, body }],
     action: { text, url, since },          // pending action ('' when none); since = day it was written
     actionLog: [{ id, text, url, since, done }],   // finished actions, newest first
@@ -165,22 +169,21 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   }],
   bookmarks: [{ id, title, url }],
   cvs: [{ id, file, name, size, type, addedAt }],   // CV library: file = stored name in user-data/cvs/, name = original
-  updatedAt, stageDefaultsV2: true,
+  updatedAt,
 }
 ```
 
 ### Upgrades in `normalize()` (keep them all)
 
-- **Locked Application stage (owner's rule, `lockApplicationStage()`):** exactly one stage has `locked: true` — the
-  first time, the stage named like "Applied"/"Application", else a new "Application" stage (one-time,
-  `migrated: true`). Every load keeps it first in the shared list and in every company's `order`, `defaultOn` and
-  `enabled` for every company. It can't be renamed, switched off, moved or deleted (`deleteStage()` refuses;
-  `moveBy`/`moveTo` take the fixed id), and it never counts for Next up (`nextMeeting(c, day, skip)`): its "when?"
-  is the day he applied. Its ✓, "when?", comment and CV still work. The CV slot sits on it (`applicationStageId()`).
-
-- **`stageDefaultsV2` (one-time):** sets `defaultOn` for Applied and HR Initial/HR phone. Companies not past that
-  stage get their other stages switched off, except stages with a ✓, a meeting or a comment. Returns
-  `migrated: true`, so the page saves once after loading.
+- **Stages per company (`schema: 2`, 2026-12-22, `toOwnStages()`):** older data had one shared `stages` list plus
+  `order`/`stages` per company. Each company gets `steps` with the stages that were switched on or held data, in its
+  own order, names copied from the shared list; the shared fields are deleted (`migrated: true`, saved once). A
+  company that already has `steps` is left alone. The field is deliberately not called `stages`, and the server
+  refuses older saves, so a tab left open can't undo it.
+- **Locked Application stage (owner's rule):** every company's first stage is `locked: true`; added on load if
+  missing. It can't be renamed, moved or deleted, and it never counts for Next up: its "when?" is the day he
+  applied. The CV slot sits on it.
+- **`stageDefaultsV2` (one-time, legacy):** still runs before the conversion for very old data.
 - **Contacts (v3):** the old `contact` text and `recruiterUrl` become `contacts[0]`, and the old fields are deleted.
   Every company keeps at least one (blank) contact row.
 - **Old WhatsApp links:** a contact's old `whatsapp` link becomes its `phone` if the phone was empty, then the field
@@ -188,16 +191,15 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
 - **Removed statuses** (`OLD_STATUS` in `config.js`): `offer` loads as `active`, `closed` as `withdrawn`. Unknown
   statuses become `active`.
 
-`normalize()` also fills defaults for anything missing, so partial or old data always loads. It also keeps every
-company's `order` and `stages` in sync with the shared list (unknown stages are appended).
+`normalize()` also fills defaults for anything missing, so partial or old data always loads.
 
 ## UI map
 
 ### Main screen
 - **Sheet** (`views/sheet.js`, columns in `views/columns.js`): deliberately minimal.
   - Logo and Company are frozen on the left and read-only; clicking either opens the company page.
-  - Movable columns: Progress (bar · % · "x/y · <last done stage> - done. next: <stage>", relevant stages only), Next up (earliest
-    upcoming meeting on a relevant stage; amber for today/tomorrow, plain/unbolded once today's meeting time has
+  - Movable columns: Progress (text only: "x/y · <last done stage> - done. next: <stage>"; sorts by the number of done stages), Next up (earliest
+    upcoming meeting; amber for today/tomorrow, plain/unbolded once today's meeting time has
     passed — `meetingPassed()`), Last interaction (date + "x days ago", amber
     after 7 days) and Status. Drag a header to reorder them (both tables; remembered per browser).
   - Status select hugs the chosen option (`field-sizing: content`; column `width:1%`).
@@ -222,18 +224,12 @@ company's `order` and `stages` in sync with the shared list (unknown stages are 
   (most recent first) → status (Interested → Approached me → In process) → company name (A–Z).
 - **Last interaction:** ticking a stage or finishing a pending action sets it to today; adding a company does not (owner's rule).
 - **Progress popover** (`views/popover.js`): hovering a Progress cell opens a **read-only quick view**
-  (`quickListHtml` in `views/stageList.js`; owner, 2026-11-26): relevant (enabled) stages only, with ✓ Done as the
-  only thing you can change. No Relevant switch, reorder, add stage, comment/meeting inputs or CV upload (the CV chip
-  still previews). All editing is on the company page. It stays open while focused, closes on Esc, outside click, scroll or mouse-out.
-- **Search:** every word must match somewhere: all fields, contacts, research links, stage comments and notes.
+  (`quickListHtml` in `views/stageList.js`; owner, 2026-11-26) of all the company's stages; ✓ Done is the only thing
+  you can change. All editing is on the company page. It stays open while focused, closes on Esc, outside click,
+  scroll or mouse-out.
+- **Search:** every word must match somewhere: all fields, contacts, research links, stage names, interviewers, comments and notes.
 - **+ Add Company** (`views/addCompany.js`): asks for the name and a status (defaults to Interested), then a loader (with Skip) runs `/api/lookup`, fills
   only empty fields and opens the company page.
-- **Hiring Stages dialog** (`views/stagesDialog.js`): rename, reorder and delete shared stages; a switch for "on by
-  default for new companies"; "Apply this order to all companies".
-  - Deleting a stage that companies have data on (✓, meeting or comment, even if switched off — `stageUsage()`)
-    shows a warning listing them and what each would lose. Clicking one opens it with the stage highlighted
-    (`focusStageOnOpen`); "Delete anyway, lose this data" deletes after a second confirmation. A stage with no
-    data gets a short confirmation. Recovery after a delete is only from `backups/`.
 - **Bookmarks drawer** (`views/bookmarks.js`): 🔖 at the right end of the top bar. Add, edit inline, delete, drag to
   reorder. Hidden on company pages.
 - **⤓ Back up now** (`views/backupButton.js`): flushes any pending save, then `POST /api/backup`.
@@ -246,13 +242,14 @@ company's `order` and `stages` in sync with the shared list (unknown stages are 
   WhatsApp Web buttons computed from it (local 05x numbers fall back to +9725x) · LinkedIn chat. WhatsApp links use
   `target="whatsapp"`, so they reuse one tab (a tab opened by hand can't be reused — browser limit). ＋ adds a
   contact, ✕ removes one (asks if it has data). Empty links are greyed out; clicking one focuses its field.
-- **Stages** (`views/stageList.js`; the popover uses its read-only `quickListHtml`): done ✓, a "when?" meeting (date + 24-hour time box;
-  an invalid time turns red and isn't saved), comment, relevant
-  switch (off = greyed and excluded from progress; it sits right before the stage name, owner's request 2026-11-25 because it was hard to hit during calls), reorder by ⋮⋮ drag or ↑↓, and "+ Add stage" (adds to the shared
-  list; every company gets it, switched on only for the company it was added from).
+- **Stages** (`views/stageList.js`, `model/stages.js`; owner, 2026-12-22: no shared stage list, every company is
+  different): one table per company, columns: done ✓ · name (editable) · when? (date + 24-hour time; an invalid time
+  turns red and isn't saved; never auto-filled) · duration (▼▲ or ↑↓ keys, 15-minute steps) · Remote/Onsite toggle
+  (click again to clear) · interviewer · position · comment (wrapping, RTL-aware). Reorder by ⋮⋮ drag or ↑↓, ✕
+  deletes (asks if it holds data), "+ Add stage" (name + Enter).
 - **Research** (`views/research.js`): 3 sites from `config.RESEARCH` (field, label, domain, tooltip). Hover a name
   for what the site is for; an empty field's 🔍 opens a Google `site:` search.
-- **Pending action** (`views/action.js`, `model/action.js`): a box under the progress bar — what to do next plus an
+- **Pending action** (`views/action.js`, `model/action.js`): a box under the progress line — what to do next plus an
   optional link (e.g. a scheduling page). "✓ Done" moves it to a collapsible "Done actions" log (date done, struck
   through, ✕ to remove). In the sheet, a company with a pending action gets a bold amber "⚑ Action" badge next to its
   name; hovering (or clicking) it opens a card with the action, the link, Edit (→ company page) and ✓ Done. Clicking
@@ -260,9 +257,8 @@ company's `order` and `stages` in sync with the shared list (unknown stages are 
   "+ Action" on hover that opens the card with fields (Enter/Save or a click outside saves, Esc/Cancel discards);
   the card's Edit uses the same fields. Searchable.
 - **Notes** (`views/notes.js`): titled free-text sections; titles suggest stage names.
-- **CV sent** (`views/cv.js`, `views/cvPreview.js`, `model/cvs.js`): a slot on the application stage row — the first
-  stage whose name starts with "appl" (owner's is "Application"), else the first stage — in both the stage list and
-  the progress popover. "📎 CV" opens a menu: upload a file, or reuse one from the library (newest first, "sent to …",
+- **CV sent** (`views/cv.js`, `views/cvPreview.js`, `model/cvs.js`): a slot on the Application stage row, in both
+  the stage table and the progress popover. "📎 CV" opens a menu: upload a file, or reuse one from the library (newest first, "sent to …",
   👁 preview, ✕ forgets an unused entry — the file stays on disk), or remove it from this company. Dropping a file on
   the row uploads it; while a file is dragged over the page, the slot gets a dashed outline, and a file dropped
   anywhere else is swallowed so the browser doesn't navigate away. With a CV the slot is a chip; clicking it opens a
@@ -546,6 +542,10 @@ providers' lists, **not verified with real keys**.
 
 Newest first.
 
+- **2026-12-22:** Owner replaced the shared stage list with a stage table per company (new columns duration, remote/
+  onsite, interviewer, position), removed the Hiring Stages button/dialog, the "relevant" switch and the progress
+  bar/%. `schema: 2` conversion in `normalize()`, 409 guard on old saves, demo data, tests, screenshots. Server
+  change: restart, then refresh every tab.
 - **2026-12-08:** Removed the Blind, Comparably and Levels.fyi research sites (owner: not usable): UI list, lookup,
   Wikidata IDs, AI link checks, demo data, README, tests. `PROBES` is now empty (machinery kept). Old
   `blindUrl`/`comparablyUrl`/`levelsUrl` values stay in saved data, just hidden (user-data untouched). Server change:

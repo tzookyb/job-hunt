@@ -13,7 +13,11 @@ export function apiRoutes({ store, lookup, backups }) {
 
     'PUT /api/data': async (req, res) => {
       const body = await readBody(req);
-      try { JSON.parse(body); } catch { return send(res, 400, 'Invalid JSON'); }
+      let next;
+      try { next = JSON.parse(body); } catch { return send(res, 400, 'Invalid JSON'); }
+      // a tab still running an older version of the page must not overwrite newer data with its old shape
+      const current = JSON.parse(await store.read());
+      if ((current.schema || 0) > (next?.schema || 0)) return send(res, 409, 'This tab is out of date — refresh the page');
       await safely(() => backups.check());   // before writing, so the backup holds the last good version
       await store.write(body);
       send(res, 204);

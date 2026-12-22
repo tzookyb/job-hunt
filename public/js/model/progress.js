@@ -1,14 +1,12 @@
-// How far along a company's process is, counting only the stages that apply to it.
+// How far along a company's process is.
 
 export function progress(c) {
-  const on = c.order.filter(id => c.stages[id]?.enabled);
-  const done = on.filter(id => c.stages[id].done).length;
+  const done = c.steps.filter(s => s.done);
   return {
-    done,
-    total: on.length,
-    pct: on.length ? Math.round(done / on.length * 100) : 0,
-    next: on.find(id => !c.stages[id].done) || null,
-    last: on.filter(id => c.stages[id].done).pop() || null,   // the latest completed stage
+    done: done.length,
+    total: c.steps.length,
+    next: c.steps.find(s => !s.done)?.name || null,
+    last: done.at(-1)?.name || null,   // the latest completed stage
   };
 }
 

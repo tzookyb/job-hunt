@@ -1,10 +1,9 @@
 /* company page */
-.detail{max-width:920px;margin:0 auto}
+.detail{max-width:1320px;margin:0 auto}
 .dhead{display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .dhead .title{flex:1;min-width:200px;font-size:24px;font-weight:600;background:transparent;border:0;border-bottom:1px solid transparent;outline:none;padding:4px 0}
 .dhead .title:focus{border-bottom-color:var(--accent)}
 .dprog{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.dprog .bar{flex:0 0 220px}
 .field,.dhead select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;width:100%}
 .field:focus,.dhead select:focus{border-color:var(--accent)}
 .dhead select{width:auto}

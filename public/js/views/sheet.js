@@ -9,7 +9,7 @@ import { getState, save } from '../store.js';
 import { on, emit } from '../bus.js';
 import { matches } from '../model/search.js';
 import { sortCompanies, nextSort } from '../model/sort.js';
-import { moveTo, lockedStageId } from '../model/stages.js';
+import { moveTo } from '../model/stages.js';
 import { companyOf, agoHtml, meetingHtml, logoHtml, BIN } from './common.js';
 import { askDelete } from './deleteDialog.js';
 import { COLS, loadColumnOrder, saveColumnOrder } from './columns.js';
@@ -51,7 +51,7 @@ function tableHtml(g, list, emptyText = '') {
   return `<div class="sheet-wrap"><table class="sheet ${closed ? 'closedtbl' : ''}" data-group="${g}">
     <colgroup><col class="col-logo"><col class="col-name">${colOrder.map(k => `<col class="${COLS[k].col(closed)}">`).join('')}<col class="col-del"></colgroup>
     <thead><tr><th class="stk stk1"></th>${th(g, 'name', 'Company', 'stk stk2')}${colOrder.map(k => movableTh(g, k, closed)).join('')}<th></th></tr></thead>
-    <tbody>${sortCompanies(list, sorts[g], { today: today(), skip: lockedStageId(getState()) }).map(c => rowHtml(c, closed)).join('')}</tbody>
+    <tbody>${sortCompanies(list, sorts[g], { today: today() }).map(c => rowHtml(c, closed)).join('')}</tbody>
   </table>${emptyText ? `<div class="empty">${emptyText}</div>` : ''}</div>`;
 }
 
@@ -132,9 +132,4 @@ export function init() {
   });
   on('popover:closed', () => { if (moveLater && !location.hash) emit('render'); });
   on('meeting:changed', c => { const cell = rowOf(c)?.querySelector('.meet'); if (cell) cell.outerHTML = meetingHtml(c); });
-  // a new stage reaches every company: redraw all rows
-  on('stages:changed', () => {
-    if (location.hash) return;
-    getState().companies.forEach(redrawRow);
-  });
 }

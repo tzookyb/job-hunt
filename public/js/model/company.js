@@ -1,6 +1,6 @@
 // Creating and changing companies. Pure functions over the app state.
 import { uid } from '../util.js';
-import { blankStage } from './normalize.js';
+import { applicationStep, stepById } from './stages.js';
 import { blankContact } from './contacts.js';
 import { blankAction } from './action.js';
 import { RESEARCH } from '../config.js';
@@ -11,15 +11,14 @@ export function newCompany(state, fields = {}) {
   const c = { id: uid(), name: '', position: '', website: '', careersUrl: '', comments: '', jobText: '', ai: null, status: 'active',
     lastInteraction: '', statusSince: '', closeReason: '', logo: '', contacts: [blankContact()],
     ...Object.fromEntries(RESEARCH.map(r => [r.field, ''])),
-    order: state.stages.map(s => s.id), stages: {}, notes: [], action: blankAction(), actionLog: [], createdAt: Date.now(), ...fields };
-  for (const s of state.stages) c.stages[s.id] = blankStage(s.defaultOn);
+    steps: [applicationStep()], notes: [], action: blankAction(), actionLog: [], createdAt: Date.now(), ...fields };
   return c;
 }
 
 // Ticking a stage as done counts as an interaction today, and as progress (→ In process).
 // Returns true when the status changed.
-export function setStageDone(c, stageId, done, day) {
-  c.stages[stageId].done = done;
+export function setStageDone(c, stepId, done, day) {
+  stepById(c, stepId).done = done;
   if (!done) return false;
   c.lastInteraction = day;
   return noteProgress(c, day);

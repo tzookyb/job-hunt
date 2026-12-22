@@ -8,15 +8,13 @@ import { getState, getMode, save } from '../store.js';
 import { emit } from '../bus.js';
 import { uploadCv } from '../api.js';
 import { companyOf } from './common.js';
-import { companyCv, addCv, cvUsage, cvsNewestFirst, forgetCv, formatSize, applicationStageId } from '../model/cvs.js';
+import { companyCv, addCv, cvUsage, cvsNewestFirst, forgetCv, formatSize } from '../model/cvs.js';
 
 export const CV_ACCEPT = '.pdf,.doc,.docx,.odt,.rtf,.pages,.txt,.md,.png,.jpg,.jpeg';
 const OK_EXT = new RegExp(`(${CV_ACCEPT.split(',').map(x => '\\' + x).join('|')})$`, 'i');
 
 const uploading = new Set();   // company ids with an upload in progress
 let menu = null;
-
-export const isCvStage = id => id === applicationStageId(getState());
 
 const day = d => d ? new Date(d + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
 
@@ -63,13 +61,11 @@ function menuHtml(c) {
     </li>`;
   }).join('');
   return `<div class="cvm-h">CV sent to ${esc(c.name || 'this company')}</div>
-    <button class="btn cvm-upload">⬆ Upload a file…</button><span class="hint cvm-or">or drop one on the ${esc(stageLabel())} row</span>
+    <button class="btn cvm-upload">⬆ Upload a file…</button><span class="hint cvm-or">or drop one on the ${esc(c.steps[0].name)} row</span>
     <input type="file" class="cvm-file" accept="${CV_ACCEPT}" hidden>
     ${items ? `<div class="cvm-sub">Reuse one you sent before</div><ul class="cvm-list">${items}</ul>` : ''}
     ${c.cv ? '<div class="cvm-f"><button class="btn ghost danger cvm-remove">Remove from this company</button></div>' : ''}`;
 }
-
-const stageLabel = () => (getState().stages.find(s => s.id === applicationStageId(getState())) || {}).name || 'Application';
 
 function openMenu(c, anchor) {
   closeMenu();

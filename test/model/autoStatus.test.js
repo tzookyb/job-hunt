@@ -4,8 +4,13 @@ import { normalize } from '../../public/js/model/normalize.js';
 import { newCompany, setStageDone } from '../../public/js/model/company.js';
 import { noteProgress, setStatus, lastMove, isGoingCold, applyCold } from '../../public/js/model/autoStatus.js';
 
-const state = () => normalize({ stages: [{ id: 'a', name: 'Applied' }, { id: 'b', name: 'HR phone' }] }).data;
-const company = (fields = {}) => newCompany(state(), { createdAt: undefined, ...fields });
+const state = () => normalize(null).data;
+// a company with the Application stage ('a') and one more ('b')
+const company = (fields = {}) => newCompany(state(), {
+  createdAt: undefined,
+  steps: [{ id: 'a', name: 'Application', locked: true, done: false, meeting: '' }, { id: 'b', name: 'HR', done: false, meeting: '' }],
+  ...fields,
+});
 
 test('ticking a stage moves Interested, Approached me and Gone cold to In process', () => {
   for (const status of ['interested', 'approached', 'cold']) {
@@ -35,7 +40,7 @@ test('goes cold only after 7 full days: day 7 stays, day 8 moves', () => {
 
 test('an upcoming meeting keeps a process warm; a past one counts as the last move', () => {
   const c = company({ status: 'active', lastInteraction: '2026-10-01' });
-  c.stages.b.meeting = '2026-10-20T10:00';
+  c.steps[1].meeting = '2026-10-20T10:00';
   assert.equal(isGoingCold(c, '2026-10-15'), false);   // meeting still ahead
   assert.equal(lastMove(c, '2026-10-25'), '2026-10-20');
   assert.equal(isGoingCold(c, '2026-10-27'), false);
@@ -75,9 +80,9 @@ test('normalize keeps the Gone cold status and fills statusSince', () => {
 
 test('an Application date in the future does not keep a process from going cold', () => {
   const s = state();
-  const c = newCompany(s, { status: 'active', statusSince: '2026-10-20', createdAt: undefined });
-  c.stages.a.meeting = '2026-12-01';   // the locked Application stage
-  assert.equal(isGoingCold(c, '2026-11-01'), false);
+  const c = company({ status: 'active', statusSince: '2026-10-20' });
+  c.steps[0].meeting = '2026-12-01';   // the locked Application stage
+  assert.equal(isGoingCold(c, '2026-11-01'), true);
   s.companies.push(c);
   assert.deepEqual(applyCold(s, '2026-11-01'), [c]);
 });

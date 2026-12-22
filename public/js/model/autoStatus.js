@@ -5,7 +5,6 @@
 //   (last move on day 0 → Gone cold on day 8).
 import { daysBetween, today as localDay } from '../util.js';
 import { nextMeeting } from './meetings.js';
-import { lockedStageId } from './stages.js';
 
 export const COLD_AFTER_DAYS = 7;
 const TO_ACTIVE = ['interested', 'approached', 'cold'];
@@ -27,24 +26,22 @@ export function noteProgress(c, day) {
 // the company was added. '' when there's nothing to go by.
 export function lastMove(c, day) {
   const dates = [c.lastInteraction, c.statusSince, c.createdAt ? localDay(new Date(c.createdAt)) : ''];
-  for (const id of c.order || []) {
-    const m = c.stages[id]?.meeting;
+  for (const x of c.steps || []) {
+    const m = x.meeting;
     if (m && m.slice(0, 10) <= day) dates.push(m.slice(0, 10));
   }
   return dates.filter(Boolean).sort().pop() || '';
 }
 
-// `skip` = the locked Application stage: its "when?" is the day you applied, so it never counts as upcoming.
-export function isGoingCold(c, day, skip = null) {
-  if (c.status !== 'active' || nextMeeting(c, day, skip)) return false;
+export function isGoingCold(c, day) {
+  if (c.status !== 'active' || nextMeeting(c, day)) return false;
   const last = lastMove(c, day);
   return !!last && daysBetween(last, day) > COLD_AFTER_DAYS;
 }
 
 // Moves every company that went cold. Returns the companies it changed.
 export function applyCold(state, day) {
-  const skip = lockedStageId(state);
-  const moved = state.companies.filter(c => isGoingCold(c, day, skip));
+  const moved = state.companies.filter(c => isGoingCold(c, day));
   for (const c of moved) setStatus(c, 'cold', day);
   return moved;
 }

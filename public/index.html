@@ -21,7 +21,6 @@
   <div class="tools">
     <input id="q" type="search" placeholder="Search companies, roles, notes…  ( / )">
     <span id="count" class="muted"></span>
-    <button class="btn" id="stagesBtn">Hiring Stages</button>
     <button class="btn primary" id="add">+ Add Company</button>
   </div>
   <span id="saveStatus"></span>
@@ -58,14 +57,6 @@
 </dialog>
 <div id="loader" hidden><div class="ld-box"><div class="spin"></div><div id="ldText"></div><button class="btn ghost" id="ldSkip">Skip</button></div></div>
 
-<dialog id="stagesDlg">
-  <div class="dlg-head"><h3>Hiring Stages</h3><button class="icon" id="dlgClose" title="Close">✕</button></div>
-  <p class="hint">Shared by all companies. New companies get this order, with only the switched-on stages turned on. Each company can reorder and switch stages on or off for itself.</p>
-  <div id="gsWarn" hidden></div>
-  <div id="gsList"></div>
-  <div class="addstage"><input id="gsNew" class="newstage" placeholder="+ New stage — Enter to add"></div>
-  <div class="dlg-foot"><button class="btn ghost" id="applyOrder">Apply this order to all companies</button></div>
-</dialog>
 <dialog id="delDlg">
   <div class="dlg-head"><h3 id="delTitle"></h3><button class="icon" data-act="cancel" title="Cancel (Esc)">✕</button></div>
   <p class="del-msg">Moving it keeps it, with its history, in the Rejected, withdrew &amp; gone cold table. Deleting can't be undone (except from a backup).</p>

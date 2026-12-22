@@ -8,8 +8,8 @@ import { STATUSES } from '../config.js';
 
 export const SORTERS = {
   name: c => (c.name || '').toLowerCase(),
-  progress: c => progress(c).pct,
-  meeting: (c, ctx) => nextMeeting(c, ctx.today, ctx.skip)?.when || null,
+  progress: c => progress(c).done,
+  meeting: (c, ctx) => nextMeeting(c, ctx.today)?.when || null,
   reason: c => (c.closeReason || '').toLowerCase() || null,
   last: c => c.lastInteraction || null,
   status: c => STATUSES.findIndex(([k]) => k === c.status),

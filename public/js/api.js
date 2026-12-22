@@ -10,7 +10,7 @@ export async function getData() {
 
 export async function putData(body) {
   const r = await fetch('/api/data', { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body });
-  if (!r.ok) throw new Error('Save failed ' + r.status);
+  if (!r.ok) throw new Error(r.status === 409 ? 'Not saved — refresh this tab' : 'Save failed — is the server running?');
 }
 
 // Naive company lookup on the server. Resolves { website, logo, glassdoorUrl } or { error }.

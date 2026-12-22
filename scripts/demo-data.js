@@ -16,7 +16,6 @@ const day = (offset, time = '') => {
 const iso = (offset, hhmm = '10:00') => new Date(day(offset) + 'T' + hhmm + ':00').toISOString();
 
 const STAGES = ['Application', 'HR Initial', 'Tech phone', 'Home assignment', 'Tech interview', 'Manager / final', 'Offer'];
-const stages = STAGES.map((name, i) => ({ id: 's' + i, name, defaultOn: i < 2, ...(i ? {} : { locked: true }) }));
 
 // ── the fictional user ("About you", saved to profile.md) ─────────────────────────────────────────────────────
 export const DEMO_PROFILE = `Dana Levi (a made-up demo user)
@@ -62,7 +61,8 @@ function aiNotes(c, n) {
 }
 
 // ── companies ─────────────────────────────────────────────────────────────────────────────────────────────────
-// o.done  = indexes of finished stages     o.on = indexes of stages that apply (Application is always on)
+// o.done  = indexes of finished stages     o.on = indexes of the company's other stages (Application is always there)
+// o.info  = { stageIndex: { duration, mode, interviewer, role } }
 // o.when  = { stageIndex: [dayOffset, 'HH:MM'] }   (Application: the day applied)   o.say = { stageIndex: comment }
 // o.r     = research-site slugs (leave one out and the page shows a 🔍 search link instead)
 function company(id, name, domain, o) {
@@ -76,12 +76,12 @@ function company(id, name, domain, o) {
     linkedinUrl: r.li ? `https://www.linkedin.com/company/${r.li}/` : '',
     crunchbaseUrl: r.cb ? `https://www.crunchbase.com/organization/${r.cb}` : '',
     contacts: (o.contacts || [{}]).map((x, i) => ({ id: id + 'p' + i, name: '', role: '', phone: '', linkedin: '', ...x })),
-    order: stages.map(s => s.id),
-    stages: Object.fromEntries(stages.map((s, i) => [s.id, {
-      enabled: i === 0 || (o.on || []).includes(i) || (o.done || []).includes(i),
+    steps: STAGES.flatMap((name, i) => i && ![...(o.on || []), ...(o.done || [])].includes(i) ? [] : [{
+      id: 's' + i, name, ...(i ? {} : { locked: true }),
       done: (o.done || []).includes(i), comment: (o.say || {})[i] || '',
       meeting: o.when?.[i] ? day(...o.when[i]) : '',
-    }])),
+      duration: 0, mode: '', interviewer: '', role: '', ...(o.info || {})[i],
+    }]),
     notes: (o.notes || []).map(([title, body], i) => ({ id: id + 'n' + i, title, body })),
     action: o.action ? { text: o.action[0], url: o.action[1] || '', since: day(o.action[2] ?? -1) } : { text: '', url: '', since: '' },
     actionLog: (o.log || []).map(([text, since, done], i) => ({ id: id + 'a' + i, text, url: '', since: day(since), done: day(done) })),
@@ -112,6 +112,11 @@ export function demoData() {
       r: { li: 'wix-com', cb: 'wix' },
       done: [0, 1, 2, 3], on: [4, 5],
       when: { 0: [-12], 1: [-10, '11:00'], 2: [-6, '16:00'], 4: [1, '11:00'] },
+      info: {
+        1: { duration: 30, mode: 'remote', interviewer: 'Noa Barak', role: 'Recruiter' },
+        2: { duration: 60, mode: 'remote', interviewer: 'Amit Shalev', role: 'Senior engineer' },
+        4: { duration: 90, mode: 'onsite', interviewer: 'Yael Dror', role: 'Team lead' },
+      },
       say: { 1: 'Friendly call, 30 min. Hybrid, 3 days in the office.', 3: 'Small editor widget, took ~5 hours. Sent it with a README.', 4: 'Two engineers + a system design round.' },
       comments: 'Editor team. The recruiter says the decision comes within a week after the interview.',
       contacts: [{ name: 'Noa Barak', role: 'Recruiter', phone: '+972 50 000 0101', linkedin: 'https://www.linkedin.com/in/demo-noa-barak' }],
@@ -287,7 +292,7 @@ export function demoData() {
     }),
   ];
   return {
-    stageDefaultsV2: true, stages, companies, cvs: CVS,
+    schema: 2, companies, cvs: CVS,
     bookmarks: [
       { id: 'b1', title: 'Levels.fyi – salaries by level', url: 'https://www.levels.fyi' },
       { id: 'b2', title: 'Glassdoor – reviews & interview questions', url: 'https://www.glassdoor.com' },

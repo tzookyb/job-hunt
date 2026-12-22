@@ -13,6 +13,16 @@ test('data API round-trips JSON and rejects invalid bodies', async () => {
   } finally { await app.close(); }
 });
 
+test('a tab from before a data change cannot save over newer data', async () => {
+  const app = await startApp();
+  try {
+    const put = body => api(app.base + '/api/data', { method: 'PUT', body: JSON.stringify(body) });
+    assert.equal((await put({ schema: 2, companies: [] })).status, 204);
+    assert.equal((await put({ stages: [], companies: [] })).status, 409);
+    assert.equal((await put({ schema: 2, companies: [] })).status, 204);
+  } finally { await app.close(); }
+});
+
 test('static files are served, paths outside public/ are not', async () => {
   const app = await startApp();
   try {

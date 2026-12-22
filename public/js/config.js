@@ -1,7 +1,5 @@
 // App-wide constants.
 
-export const DEFAULT_STAGES = ['Applied', 'HR phone', 'Tech phone', 'Home assignment', 'Tech interview', 'Manager / final', 'Offer'];
-
 export const STATUSES = [
   ['interested', 'Interested'],      // I'm thinking of applying
   ['approached', 'Approached me'],   // they reached out first

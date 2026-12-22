@@ -4,15 +4,12 @@ import { STATUSES, statusLabel, isClosed } from '../config.js';
 import { getState } from '../store.js';
 import { progress, closedText } from '../model/progress.js';
 import { nextMeeting, meetingPassed, TIME_24 } from '../model/meetings.js';
-import { lockedStageId } from '../model/stages.js';
 
 // The company that a clicked/edited element belongs to (nearest [data-id]).
 export function companyOf(el) {
   const host = el.closest('[data-id]');
   return host ? getState().companies.find(c => c.id === host.dataset.id) : null;
 }
-
-export const stageName = id => (getState().stages.find(s => s.id === id) || {}).name || '?';
 
 export const statusOptions = value =>
   STATUSES.map(([k, label]) => `<option value="${k}" ${k === value ? 'selected' : ''}>${label}</option>`).join('');
@@ -36,26 +33,26 @@ export function agoHtml(date) {
 
 // Next up cell: "Tomorrow · 10:30" + stage name; highlighted for today and tomorrow, plain once it's over.
 export function meetingHtml(c) {
-  const m = nextMeeting(c, today(), lockedStageId(getState()));
+  const m = nextMeeting(c, today());
   if (!m) return '<div class="meet none">—</div>';
   const d = new Date(m.when);
   const days = daysBetween(today(), m.when.slice(0, 10));
   const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const time = m.when.length > 10 ? ' · ' + d.toLocaleTimeString(undefined, TIME_24) : '';
   const cls = meetingPassed(m.when, nowStamp()) ? 'past' : days <= 1 ? 'soon' : '';
-  return `<div class="meet ${cls}" title="${esc(stageName(m.stage))} — ${esc(d.toLocaleString(undefined, { dateStyle: 'medium', ...(m.when.length > 10 ? { timeStyle: 'short', hourCycle: 'h23' } : {}) }))}"><b>${day}${time}</b><small>${esc(stageName(m.stage))}</small></div>`;
+  return `<div class="meet ${cls}" title="${esc(m.name)} — ${esc(d.toLocaleString(undefined, { dateStyle: 'medium', ...(m.when.length > 10 ? { timeStyle: 'short', hourCycle: 'h23' } : {}) }))}"><b>${day}${time}</b><small>${esc(m.name)}</small></div>`;
 }
 
-// bar · percent · "x/y · <last done stage> - done. next: <stage>" (closed: "x/y · Rejected after <last done stage>")
+// "x/y · <last done stage> - done. next: <stage>" (closed: "x/y · Rejected after <last done stage>")
 export function progressInner(c) {
   const p = progress(c);
   let text = `${p.done}/${p.total}`;
-  if (isClosed(c)) text += ` · ${closedText(statusLabel(c.status), p.last && stageName(p.last))}`;
+  if (isClosed(c)) text += ` · ${closedText(statusLabel(c.status), p.last)}`;
   else {
     const parts = [];
-    if (p.last) parts.push(`${stageName(p.last)} - done`);
-    if (p.next) parts.push(`next: ${stageName(p.next)}`);
+    if (p.last) parts.push(`${p.last} - done`);
+    if (p.next) parts.push(`next: ${p.next}`);
     if (parts.length) text += ` · ${parts.join('. ')}`;
   }
-  return `<span class="bar"><span style="width:${p.pct}%"></span></span><span class="pct">${p.pct}%</span><span class="pn">${esc(text)}</span>`;
+  return `<span class="pn">${esc(text)}</span>`;
 }

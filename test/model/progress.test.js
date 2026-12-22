@@ -2,18 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { progress, closedText } from '../../public/js/model/progress.js';
 
-const company = stages => ({ stages });
+const steps = (...done) => done.map((d, i) => ({ name: 'abcd'[i], done: d }));
 
-test('counts only relevant stages and finds the next one', () => {
-  const c = company({
-    a: { enabled: true, done: true }, b: { enabled: false, done: false },
-    c: { enabled: true, done: false }, d: { enabled: true, done: false },
-  });
-  assert.deepEqual(progress({ ...c, order: ['a', 'b', 'c', 'd'] }), { done: 1, total: 3, pct: 33, next: 'c', last: 'a' });
+test('counts done stages and finds the next and last ones', () => {
+  assert.deepEqual(progress({ steps: steps(true, false, true, false) }), { done: 2, total: 4, next: 'b', last: 'c' });
 });
 
-test('no relevant stages means 0%', () => {
-  assert.deepEqual(progress({ ...company({ a: { enabled: false } }), order: ['a'] }), { done: 0, total: 0, pct: 0, next: null, last: null });
+test('nothing done yet', () => {
+  assert.deepEqual(progress({ steps: steps(false) }), { done: 0, total: 1, next: 'a', last: null });
 });
 
 test('a closed company names the last stage it completed', () => {

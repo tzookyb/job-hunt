@@ -1,13 +1,12 @@
-// The next scheduled meeting across a company's relevant stages.
+// The next scheduled meeting across a company's stages.
 
-// Earliest meeting on or after `fromDay` (YYYY-MM-DD), as { when, stage }, or null. `skip` = a stage that never
-// counts (the locked Application stage: its "when?" is the day you applied, not a meeting).
-export function nextMeeting(c, fromDay, skip = null) {
+// Earliest meeting on or after `fromDay` (YYYY-MM-DD), as { when, name }, or null. The locked Application stage
+// never counts: its "when?" is the day you applied, not a meeting.
+export function nextMeeting(c, fromDay) {
   let best = null;
-  for (const id of c.order) {
-    if (id === skip) continue;
-    const x = c.stages[id];
-    if (x.enabled && x.meeting && x.meeting.slice(0, 10) >= fromDay && (!best || x.meeting < best.when)) best = { when: x.meeting, stage: id };
+  for (const x of c.steps) {
+    if (x.locked) continue;
+    if (x.meeting && x.meeting.slice(0, 10) >= fromDay && (!best || x.meeting < best.when)) best = { when: x.meeting, name: x.name };
   }
   return best;
 }

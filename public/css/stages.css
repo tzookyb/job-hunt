@@ -1,12 +1,23 @@
 /* a company's stage list */
-.stagelist{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 6px 10px}
+.stagelist{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 6px 10px}
 .stbl{border-collapse:collapse;width:100%}
 .stbl th{font-size:11px;color:var(--muted);text-align:left;font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.5px}
 .stbl td{padding:3px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-.srow.off > td{opacity:.35}
-.srow.off > td.rel, .srow.off > td.grip{opacity:1}
-.srow.off .sname{text-decoration:line-through}
-.srow.done .sname{color:var(--ok)}
+.srow.done .sname, .srow.done .sname .scomment{color:var(--ok)}
+.stbl.edit th, .stbl.edit td{padding-left:5px;padding-right:5px}
+.stbl.edit .sname .scomment{width:140px;font-size:14px}
+.stbl.edit .swho .scomment{width:110px;font-size:13px}
+.stbl.edit .snote{width:100%}
+.stbl.edit .snote .scomment{display:block;width:190px;min-width:100%;font-size:13px;line-height:1.4;resize:none;field-sizing:content;font-family:inherit;color:inherit}
+
+/* duration (15-minute steps) and remote / onsite */
+.dur{display:inline-flex;align-items:center;white-space:nowrap}
+.dur .icon{font-size:9px;padding:3px}
+.dval{width:52px;text-align:center;background:transparent;border:0;border-bottom:1px dashed transparent;outline:none;font-size:12px;font-variant-numeric:tabular-nums;cursor:default;padding:4px 0}
+.dval:focus{border-bottom-color:var(--accent)}
+.mode{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.mode button{background:transparent;border:0;color:var(--muted);font-size:11px;padding:3px 8px;cursor:pointer}
+.mode button[aria-pressed=true]{background:#16264a;color:var(--text)}
 .num{color:var(--muted);width:24px;font-variant-numeric:tabular-nums}
 .sname{white-space:nowrap}
 .stbl td > input[type=checkbox]{accent-color:var(--ok);width:16px;height:16px;cursor:pointer;margin:0;vertical-align:middle}
@@ -27,7 +38,7 @@
 .newstage:focus{border:1px solid var(--accent)}
 
 /* hover popover with a company's stages */
-.pop{position:fixed;z-index:20;width:min(760px,calc(100vw - 24px));background:#0d1529;border:1px solid var(--line2);border-radius:10px;padding:8px 8px 10px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.pop{position:fixed;z-index:20;width:min(1100px,calc(100vw - 24px));background:#0d1529;border:1px solid var(--line2);border-radius:10px;padding:8px 8px 10px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
 .pop .stagelist{border:0;padding:0;background:transparent}
 .pop-head{display:flex;justify-content:space-between;align-items:center;padding:2px 8px 6px;font-size:12px;color:var(--muted)}
 .pop-head b{color:var(--text);font-size:13px}
@@ -41,11 +52,8 @@
 .stime{width:46px;text-align:center;font-variant-numeric:tabular-nums}
 .stime.bad{color:var(--bad);border-bottom-color:var(--bad)}
 
-/* a stage you jumped to from the delete warning */
-.srow.flash > td{animation:flash 2.4s ease-out}
-@keyframes flash{0%,40%{background:#3a2e12}100%{background:transparent}}
-
 /* the locked Application stage */
 .lock{width:18px;font-size:11px;cursor:help;opacity:.55;user-select:none}
 .quick .qwhen,.quick .qcomment{color:var(--muted);font-size:13px}
+.quick .qcomment{white-space:pre-wrap}
 .quick .qwhen{white-space:nowrap;font-variant-numeric:tabular-nums}

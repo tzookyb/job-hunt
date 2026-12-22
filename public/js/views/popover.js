@@ -1,4 +1,4 @@
-// Hovering a Progress cell in the sheet opens a read-only quick view of that company's relevant stages
+// Hovering a Progress cell in the sheet opens a read-only quick view of that company's stages
 // (only ✓ done can be changed). It stays open while focused, and closes on Esc, a click outside, scrolling or moving away.
 import { esc } from '../util.js';
 import { mainEl, $, $$ } from '../dom.js';

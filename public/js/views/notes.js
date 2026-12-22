@@ -14,7 +14,7 @@ const noteHtml = n => `
   </div>`;
 
 export function notesHtml(c) {
-  const titles = [...getState().stages.map(s => s.name), ...EXTRA_TITLES];
+  const titles = [...c.steps.map(s => s.name).filter(Boolean), ...EXTRA_TITLES];
   return `<div class="nhead"><h2>Notes</h2><button class="btn add-note">+ Add section</button></div>
     <datalist id="noteTitles">${titles.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     <div class="notes">${c.notes.length ? c.notes.map(noteHtml).join('')

@@ -18,9 +18,6 @@ import { notesHtml } from './notes.js';
 import { actionBoxHtml } from './action.js';
 
 let currentId = null;
-let focusStage = null;   // after jumping here from the stage-delete warning: highlight that stage
-
-export const focusStageOnOpen = id => { focusStage = id; };
 
 export function renderDetail(id) {
   const c = findCompany(getState(), id);
@@ -58,13 +55,6 @@ export function renderDetail(id) {
   </div>`;
   $$('textarea', main).forEach(autosize);
   syncResearchLinks(main, c);
-  if (focusStage) {
-    const row = $(`.srow[data-stage="${focusStage}"]`, main);
-    if (row) { row.classList.add('flash'); setTimeout(() => row.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); }
-    // the page can render twice while navigating (dialog close + hashchange): keep the highlight for both
-    const id = focusStage;
-    setTimeout(() => { if (focusStage === id) focusStage = null; }, 1500);
-  }
 }
 
 const visible = c => location.hash.startsWith('#/c/') && currentId === c.id;
@@ -101,6 +91,7 @@ export function init() {
     $('select[data-f=status]', main).value = c.status;
     $('.dprog', main).className = `dprog st-${c.status}`;
   });
+  on('stage:renamed', c => { if (visible(c)) $('.dprog', main).innerHTML = progressInner(c); });
   on('field', ({ c, field, el }) => {
     if (!visible(c)) return;
     if (field === 'status') renderDetail(c.id);   // shows or hides Reason
@@ -110,7 +101,8 @@ export function init() {
   });
   on('stages:changed', ({ c }) => {
     if (!visible(c)) return;
-    renderDetail(c.id);
+    $('.stagelist', main).outerHTML = stageListHtml(c);
+    $('.dprog', main).innerHTML = progressInner(c);
     $('.newstage', main).focus();
   });
 }
