@@ -1,12 +1,12 @@
 /* company page */
 .detail{max-width:1320px;margin:0 auto}
 .dhead{display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-.dhead .title{flex:1;min-width:200px;font-size:24px;font-weight:600;background:transparent;border:0;border-bottom:1px solid transparent;outline:none;padding:4px 0}
+.dhead .title{field-sizing:content;min-width:40px;max-width:100%;font-size:24px;font-weight:600;background:transparent;border:0;border-bottom:1px solid transparent;outline:none;padding:4px 0}
 .dhead .title:focus{border-bottom-color:var(--accent)}
 .dprog{display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .field,.dhead select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;width:100%}
 .field:focus,.dhead select:focus{border-color:var(--accent)}
-.dhead select{width:auto}
+.dhead select{width:auto;margin-left:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
 .grid label > *{color:var(--text);font-size:14px}
@@ -25,10 +25,17 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted
 .note input{flex:1;background:transparent;border:0;font-weight:600;font-size:15px;outline:none;padding:4px 0}
 .note textarea{width:100%;background:transparent;border:0;outline:none;resize:none;min-height:70px;padding:6px 0;line-height:1.55}
 .dangerzone{margin:36px 0 60px;text-align:right}
-/* research links with hover explanations */
-.pname{position:relative;align-self:flex-start;cursor:help;border-bottom:1px dotted var(--line2)}
-.grid label > .pname{color:var(--muted);font-size:12px}
-.pname:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:10;width:300px;padding:8px 10px;border-radius:8px;background:#0d1529;border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.5);color:var(--text);font-size:12px;line-height:1.45;white-space:normal}
+/* research sites: icons on the title line */
+.sources{display:inline-flex;gap:14px;align-items:center;margin-left:4px}
+.src{position:relative;display:inline-flex}
+.srcic{display:inline-flex;width:26px;height:26px;cursor:pointer;border-radius:6px}
+.srcic svg{width:26px;height:26px}
+.srcic.off{filter:grayscale(1);opacity:.4}
+.srcedit{position:absolute;top:-10px;right:-12px;width:18px;height:18px;padding:0;border-radius:50%;background:#0d1529;border:1px solid var(--line2);font-size:11px;line-height:1;cursor:pointer;opacity:0;pointer-events:none}
+.src:hover .srcedit,.srcedit:focus-visible{opacity:1;pointer-events:auto}
+.srcpop{display:none;position:absolute;top:36px;left:0;z-index:6;align-items:center;gap:6px;width:400px;max-width:80vw;background:#0d1529;border:1px solid var(--line2);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.src.editing .srcpop{display:flex}
+.srcfind{text-decoration:none;padding:0 4px}
 
 /* click-to-paste logo */
 .logo-wrap{position:relative;display:inline-flex}

@@ -27,7 +27,7 @@ step.
 - **Add a company by name.** A naive lookup fills in the website, logo and research links (Glassdoor, LinkedIn,
   Crunchbase…), mostly from Wikidata. Anything it can't find gets a one-click search.
 - **A page per company:** points of contact (📞 call and WhatsApp Web links generated from the phone number), three
-  research sites with explanations, the stage table, and free-text note sections for interview prep.
+  research-site icons next to the name, the stage table, and free-text note sections for interview prep.
 - **Sort and reorder** any column, **search** across everything (`/`), and a **bookmarks drawer** (`B`) for job
   boards, salary calculators or your CV.
 - **AI lookup (optional, free).** Bring a free API key and the lookup also writes read-only **AI notes**: what the

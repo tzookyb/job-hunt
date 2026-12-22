@@ -1,38 +1,71 @@
-// "Research" on the company page: links to the company on review, salary and funding sites. Hovering a site's name
-// explains what it's for; an empty field's 🔍 opens a Google search for the company on that site.
+// The research sites as icons on the company page's title line. An icon with a link opens it in a new tab; without
+// one it is grey. The small ✎ (on hover) edits the link; clicking a grey icon does the same.
 import { esc, href } from '../util.js';
+import { mainEl, delegate, $ } from '../dom.js';
 import { RESEARCH } from '../config.js';
 import { on } from '../bus.js';
+import { companyOf } from './common.js';
+
+const mark = (color, inner) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="${color}"/>${inner}</svg>`;
+const letters = (text, size) => `<text x="12" y="17" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="${size}" fill="#fff">${text}</text>`;
+const ICONS = {
+  glassdoorUrl: mark('#0caa41', '<path fill="none" stroke="#fff" stroke-width="2.6" d="M7.5 7.5V6a1 1 0 0 1 1-1h8v11M16.5 16.5V18a1 1 0 0 1-1 1h-8V8"/>'),
+  linkedinUrl: mark('#0a66c2', letters('in', 15)),
+  crunchbaseUrl: mark('#146aff', letters('cb', 13)),
+};
 
 const siteSearch = (c, domain) => 'https://www.google.com/search?q=' + encodeURIComponent(`${c.name || ''} site:${domain}`);
 
-function setLink(a, c, { field, domain }) {
-  const value = c[field];
-  a.href = value ? href(value) : siteSearch(c, domain);
-  a.textContent = value ? '↗' : '🔍';
-  a.title = value ? 'Open' : 'Not set: search for it';
-  a.classList.remove('hidden');
-}
+const sourceHtml = (c, { field, label, domain, tip }) => `<span class="src" data-src="${field}">
+    <a class="srcic${c[field] ? '' : ' off'}" ${c[field] ? `href="${esc(href(c[field]))}"` : 'role="button" tabindex="0"'} target="_blank" rel="noopener" aria-label="${esc(label)}" title="${esc(label)}${c[field] ? '' : ' (not set)'}: ${esc(tip)}">${ICONS[field]}</a>
+    <button class="srcedit" title="Change the ${esc(label)} link" aria-label="Change the ${esc(label)} link">✎</button>
+    <span class="srcpop">
+      <input class="field" data-f="${field}" value="${esc(c[field])}" placeholder="${esc(label)} link — Enter to save, Esc to cancel">
+      <a class="srcfind" target="_blank" rel="noopener" href="${esc(siteSearch(c, domain))}" title="Search Google for it">🔍</a>
+    </span>
+  </span>`;
 
-const cellHtml = (c, site) => `<label><span class="pname" data-tip="${esc(site.tip)}">${esc(site.label)}</span><div class="lc">
-    <input data-f="${site.field}" value="${esc(c[site.field])}" placeholder="${esc(site.domain.split('/')[0])}/…">
-    <a class="go" data-research="${site.field}" target="_blank" rel="noopener"></a></div></label>`;
+export const sourcesHtml = c => `<span class="sources">${RESEARCH.map(s => sourceHtml(c, s)).join('')}</span>`;
 
-export function researchHtml(c) {
-  return `<h2>Research</h2><div class="grid research">${RESEARCH.map(s => cellHtml(c, s)).join('')}</div>`;
-}
-
-// Fill in the links after rendering (and keep them in sync while typing).
-export function syncResearchLinks(root, c) {
-  for (const site of RESEARCH) {
-    const a = root.querySelector(`a[data-research="${site.field}"]`);
-    if (a) setLink(a, c, site);
-  }
+function openEditor(el) {
+  const src = el.closest('.src'), input = $('input', src);
+  input.dataset.orig = companyOf(el)[src.dataset.src] || '';
+  src.classList.add('editing');
+  input.focus();
+  input.select();
 }
 
 export function init() {
+  const main = mainEl();
+  delegate(main, 'click', '.srcedit', (e, el) => openEditor(el));
+  delegate(main, 'click', '.srcic.off', (e, el) => openEditor(el));
+  delegate(main, 'keydown', '.srcic.off', (e, el) => { if (e.key === 'Enter') openEditor(el); });
+  delegate(main, 'keydown', '.srcpop input', (e, el) => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    if (e.key === 'Escape' && el.value !== el.dataset.orig) {
+      el.value = el.dataset.orig;
+      el.dispatchEvent(new Event('input', { bubbles: true }));   // goes through the normal field binding
+    }
+    e.stopPropagation();   // Esc here must not leave the page
+    el.closest('.src').classList.remove('editing');
+    el.blur();
+  });
+  delegate(main, 'focusout', '.srcpop', (e, el) => {
+    if (!el.contains(e.relatedTarget)) el.closest('.src').classList.remove('editing');
+  });
+  // keep the icon (and the search link) in step while typing
   on('field', ({ c, el }) => {
     const host = el.closest('.detail');
-    if (host && (el.dataset.f === 'name' || RESEARCH.some(s => s.field === el.dataset.f))) syncResearchLinks(host, c);
+    if (!host) return;
+    for (const { field, label, domain, tip } of RESEARCH) {
+      const src = host.querySelector(`.src[data-src="${field}"]`);
+      if (!src) continue;
+      const a = $('.srcic', src);
+      a.classList.toggle('off', !c[field]);
+      a.title = `${label}${c[field] ? '' : ' (not set)'}: ${tip}`;
+      if (c[field]) { a.href = href(c[field]); a.removeAttribute('role'); a.removeAttribute('tabindex'); }
+      else { a.removeAttribute('href'); a.setAttribute('role', 'button'); a.tabIndex = 0; }
+      $('.srcfind', src).href = siteSearch(c, domain);
+    }
   });
 }

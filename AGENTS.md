@@ -251,8 +251,10 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   always a blank one with every field (owner, 2026-12-22): it isn't in the data until the first thing is filled in
   (any field, not only the name), then it becomes a stage in place and a new blank line appears under it. A stage
   without a name shows as "Unnamed stage" in the sheet (`stepLabel()`).
-- **Research** (`views/research.js`): 3 sites from `config.RESEARCH` (field, label, domain, tooltip). Hover a name
-  for what the site is for; an empty field's 🔍 opens a Google `site:` search.
+- **Research icons** (`views/research.js`; owner, 2026-12-22: no Research section): the 3 sites from
+  `config.RESEARCH` (field, label, domain, tooltip) are icons right after the company name. With a link: opens in a
+  new tab. Without: grey, and a click opens the editor. Hover shows a small ✎ above-right that edits the link
+  (Enter saves, Esc restores); the editor has a 🔍 Google `site:` search.
 - **Pending action** (`views/action.js`, `model/action.js`): a box under the progress line — what to do next plus an
   optional link (e.g. a scheduling page). "✓ Done" moves it to a collapsible "Done actions" log (date done, struck
   through, ✕ to remove). In the sheet, a company with a pending action gets a bold amber "⚑ Action" badge next to its
@@ -546,6 +548,7 @@ providers' lists, **not verified with real keys**.
 
 Newest first.
 
+- **2026-12-22:** Research section replaced by site icons on the title line (owner). Front-end only: refresh.
 - **2026-12-22:** Owner replaced the shared stage list with a stage table per company (new columns duration, remote/
   onsite, interviewer, position), removed the Hiring Stages button/dialog, the "relevant" switch and the progress
   bar/%. `schema: 2` conversion in `normalize()`, 409 guard on old saves, demo data, tests, screenshots. Server

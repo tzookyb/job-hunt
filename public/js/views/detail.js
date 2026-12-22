@@ -11,7 +11,7 @@ import { runLookup } from './addCompany.js';
 import { aiNotesHtml } from './aiNotes.js';
 import { contactsHtml } from './contacts.js';
 import { logoEditorHtml } from './logoEditor.js';
-import { researchHtml, syncResearchLinks } from './research.js';
+import { sourcesHtml } from './research.js';
 import { linkInput } from './fields.js';
 import { stageListHtml } from './stageList.js';
 import { notesHtml } from './notes.js';
@@ -30,6 +30,7 @@ export function renderDetail(id) {
       <button class="btn ghost back">← All</button>
       ${logoEditorHtml(c)}
       <input class="title" data-f="name" value="${esc(c.name)}" placeholder="Company name">
+      ${sourcesHtml(c)}
       <select data-f="status">${statusOptions(c.status)}</select>
       <button class="btn ghost lookup" title="Fill empty website, logo and research links (and refresh the AI notes when AI is set up). Filled fields only change if you approve.">↻ Look up</button>
     </div>
@@ -49,12 +50,10 @@ export function renderDetail(id) {
     <h2>Stages</h2>
     ${stageListHtml(c)}
     ${aiNotesHtml(c)}
-    ${researchHtml(c)}
     ${notesHtml(c)}
     <div class="dangerzone"><button class="btn ghost danger del-company">Delete company</button></div>
   </div>`;
   $$('textarea:not([data-st])', main).forEach(autosize);   // stage comments size themselves (CSS)
-  syncResearchLinks(main, c);
 }
 
 const visible = c => location.hash.startsWith('#/c/') && currentId === c.id;
