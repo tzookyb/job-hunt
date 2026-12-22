@@ -27,7 +27,6 @@ export function renderDetail(id) {
   main.innerHTML = `
   <div class="detail" data-id="${c.id}">
     <div class="dhead">
-      <button class="btn ghost back">← All</button>
       ${logoEditorHtml(c)}
       <input class="title" data-f="name" value="${esc(c.name)}" placeholder="Company name">
       ${sourcesHtml(c)}
@@ -60,7 +59,6 @@ const visible = c => location.hash.startsWith('#/c/') && currentId === c.id;
 
 export function init() {
   const main = mainEl();
-  delegate(main, 'click', '.back', () => { location.hash = ''; });
   delegate(main, 'click', '.ai-run', async (e, el) => {
     const c = companyOf(el);
     await runLookup(c);
