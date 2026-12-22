@@ -25,7 +25,7 @@ export function quickListHtml(c) {
         <tr class="srow ${x.done ? 'done' : ''}" data-stage="${x.id}">
           <td class="num">${i + 1}</td>
           <td><input type="checkbox" data-sd="${x.id}" ${x.done ? 'checked' : ''}></td>
-          <td class="sname">${esc(x.name)}${x.locked && cv ? `<span class="cvslot has"><button class="cvchip" data-cvopen="${cv.id}" title="Preview ${esc(cv.name)} (Space)"><span class="cvic">📄</span><span class="cvn">${esc(cv.name)}</span></button></span>` : ''}</td>
+          <td class="sname">${esc(x.name)}${x.locked && cv ? `<span class="cvslot has"><button class="cvchip" data-cvopen="${cv.id}" title="Preview ${esc(cv.name)} (Space)">CV</button></span>` : ''}</td>
           <td class="qwhen">${esc(whenText(x.meeting))}</td>
           <td class="qwhen">${esc(formatDuration(x.duration))}</td>
           <td class="qwhen">${esc(MODES.find(m => m[0] === x.mode)?.[1] || '')}</td>
