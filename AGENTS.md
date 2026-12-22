@@ -23,6 +23,8 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 
 ## Ground rules
 
+- **No pull requests** (owner): commit and push straight to `main`, then make sure his local copy gets it (the app
+  runs from there).
 - **Zero dependencies, no build step.** Plain HTML/CSS and native ES modules in the browser; Node's standard library
   on the server. Anyone with Node ≥ 18 can clone and `npm start`.
 - **Small, single-purpose modules.** One responsibility per file; features plug in rather than growing a central
@@ -50,7 +52,7 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | `CLAUDE.md` | Points Claude Code at this file. |
 | `README.md` | User-facing: features, how to run, your data, backups. |
 | `scripts/demo.js` | `npm run demo`: rebuilds `.demo-data/` (git-ignored) on every start from `scripts/demo-data.js` (dates relative to today; `-- --keep` keeps old demo edits), port 4318. Also writes the demo CVs (`demo-cv.js`) and a fictional `profile.md`. |
-| `docs/screenshots/` | README screenshots, taken with Playwright from the demo data. |
+| `docs/screenshots/` | README screenshots and the AI lookup GIF, taken from the demo data (see **Screenshots**). |
 | `start.command` | macOS double-click launcher (login + interactive zsh, so `node` from nvm/Homebrew is found). |
 | `server/index.js` | Entry point (`npm start`). |
 | `server/config.js` | Port (`PORT` env, default 4317) and paths; `DATA_DIR` env overrides the data folder. |
@@ -64,7 +66,7 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | `server/guard.js` | `checkRequest()`: refuses requests from other websites (see **Security**). |
 | `server/ai/secrets.js` | AI API keys per provider: env → macOS Keychain → `user-data/secrets.json` (0600). `get/set/remove/info`, `hint`, `scrub` (see **AI lookup — spec**). |
 | `server/ai/providers.js` | The provider table: **free providers only** (Gemini, Groq, OpenRouter, Mistral, Ollama), each with `kind`, `baseURL`, default `model` and its free-key guide (`free`, `privacy`, `steps`, `keyUrl`, `keyLink`); `publicView()` = what the page gets. |
-| `server/ai/settings.js` | AI settings in `user-data/settings.json` (provider, model, webSearch); `view/update/resolve`. `providers` is injectable (tests point one at a fake server). |
+| `server/ai/settings.js` | AI settings in `user-data/settings.json` (provider, scrapeModel, analysisModel, webSearch); `view/update/resolve`. `providers` is injectable (tests point one at a fake server). |
 | `server/ai/routes.js` | `GET/PUT /api/settings`, `POST /api/settings/test`, `GET/PUT /api/profile`. |
 | `server/ai/providers/` | `index.js` (`complete({ kind, … })`, `ping`), `openaiCompatible.js` (every listed provider) (+ `parseJsonObject`), `errors.js` (`AiError`, plain-English provider errors, key scrubbed, timeouts). |
 | `server/ai/lookup.js` | The AI lookup: gather (naive lookup + company pages + job post + profile) → one model request → `cleanAnswer` → `checkLink` per link → merged result. `SCHEMA` is what the model must return. |
@@ -72,18 +74,18 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | `server/lookup/` | Naive company lookup (see below). `index.js` builds it with an injectable `get`. |
 | `public/index.html` | Page shell: header, `<main>`, dialogs, one module script. |
 | `public/favicon.svg` | Crosshair-target icon (navy square, blue rings). |
-| `public/css/` | `base.css` (tokens, buttons, header), `sheet.css`, `stages.css` (stage table), `detail.css`, `dialogs.css`, `drawer.css`, `action.css`, `cv.css`. |
+| `public/css/` | `base.css` (tokens, buttons, header), `sheet.css`, `stages.css` (stage table), `detail.css`, `dialogs.css`, `drawer.css`, `action.css`, `cv.css`, `ai.css`. |
 | `public/js/main.js` | Composition root: calls each feature's `init()`, loads data, routes. |
 | `public/js/store.js` | Owns the state; `load()`, debounced `save()` (350ms), `writeNow()`; server or localStorage. |
 | `public/js/api.js` | `fetch` wrappers for the server API. |
-| `public/js/bus.js` | Tiny pub/sub: `status`, `render`, `route`, `field`, `company:changed`, `stage:renamed`, `meeting:changed`, `company:moved`, `popover:closed`. |
+| `public/js/bus.js` | Tiny pub/sub: `status`, `render`, `route`, `field`, `company:changed`, `stage:renamed`, `meeting:changed`, `company:moved`, `popover:closed`, `cv:delete`. |
 | `public/js/dom.js` | `$`, `$$`, `delegate()`, `autosize()`. |
 | `public/js/router.js` | `#/c/<id>` → company page, otherwise the sheet. |
 | `public/js/config.js` | Statuses, research sites. |
-| `public/js/model/` | Pure logic, unit-tested: `normalize`, `company`, `stages`, `progress`, `meetings`, `search`, `sort`, `contacts`, `bookmarks`, `action`, `autoStatus`, `cvs`, `lookupResult` (what a lookup does to a company: fill empty, suggestions, AI notes, "job post changed?"). |
+| `public/js/model/` | Pure logic, unit-tested: `normalize`, `company`, `stages`, `progress`, `meetings`, `search`, `sort`, `contacts`, `bookmarks`, `action`, `autoStatus`, `cvs`, `prepare` (the Prepare prompt), `lookupResult` (what a lookup does to a company: fill empty, suggestions, AI notes, "job post changed?"). |
 | `public/js/views/` | One file per UI feature, each with an `init()` that registers its own delegated listeners. |
 | `test/` | `node --test` suites; `test/helpers.js` starts the app against a temp data folder. |
-| `user-data/` | **All personal data** (git-ignored, created on start): `data.json`, `data.backup.json`, `backups/`, `cvs/`, `settings.json` (AI provider/model), `profile.md` ("About you"), `secrets.json` (AI keys, 0600, only off macOS or when the Keychain refuses). |
+| `user-data/` | **All personal data** (git-ignored, created on start): `data.json`, `data.backup.json`, `backups/`, `cvs/`, `settings.json` (AI provider/models), `profile.md` ("About you"), `secrets.json` (AI keys, 0600, only off macOS or when the Keychain refuses). |
 
 ## Server API
 
@@ -95,8 +97,8 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | `GET /api/lookup?name=X` | Naive lookup → `{ website, logo, links: { <field>: url }, source, log }`; prints a ✓/✗ report per site to the terminal. |
 | `POST /api/cvs?name=<file name>` | Body = the raw file (15 MB max; pdf doc docx odt rtf pages txt md png jpg) → `{ file, size }`. Stored as `user-data/cvs/<sha256[0:16]>.<ext>`; same bytes → same file. |
 | `GET /cv/<file>` | A stored CV, inline with its type + `nosniff`. Outside `/api/` on purpose (links, `<iframe>` and `download` can't send the header); only `<16 hex>.<known ext>` names are served. |
-| `GET /api/settings` | AI settings → `{ provider, model, webSearch, hasKey, keyHint, keySource, keys: {<provider>: {hasKey, keyHint, keySource}}, providers: [{ id, label, needsKey, model, free, privacy, keyUrl, keyLink, steps }] }`. Never the key. |
-| `PUT /api/settings` | JSON with any of `provider, model, webSearch, apiKey` (provider must be one of the listed free ones) (`apiKey: ''` removes that provider's key). All checked before anything is written; 400 on bad input. Returns the same shape as GET. |
+| `GET /api/settings` | AI settings → `{ provider, scrapeModel, analysisModel, model, webSearch, hasKey, keyHint, keySource, keys: {<provider>: {hasKey, keyHint, keySource}}, providers: [{ id, label, needsKey, model, models, free, privacy, keyUrl, keyLink, steps }] }`. Never the key. |
+| `PUT /api/settings` | JSON with any of `provider, scrapeModel, analysisModel, model` (= both), `webSearch, apiKey` (provider must be one of the listed free ones) (`apiKey: ''` removes that provider's key). All checked before anything is written; 400 on bad input. Returns the same shape as GET. |
 | `POST /api/settings/test` | One tiny request with the **saved** settings → `{ ok: true, model, ms }` or `{ ok: false, model?, error }` (always 200; error scrubbed of the key, also logged as `[ai] test failed: …`). |
 | `POST /api/ai/lookup` | Body `{ name, website?, careersUrl?, jobText? }` → `{ website, logo, links: {<field>: url}, log: {<field>: note}, source, ai }` (`ai` = the result schema in **AI lookup — spec**). 409 when no provider/key ("AI lookup is off…"). If the model call fails, still 200 with the plain results, `ai: null` and `aiError` (plain, scrubbed message). Closing the request cancels the model call. Prints one `[ai] Lookup …` line. |
 | `GET /api/profile` · `PUT /api/profile` | `{ text }` ↔ `user-data/profile.md` (50 KB max). |
@@ -133,6 +135,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   - `stage:renamed` ← a stage was named or renamed (`c`); `status` → the save-status text.
   - `company:moved` ← a stage done / meeting set changed the status automatically (`c`); `popover:closed` ← the
     progress popover closed (the sheet moves a row then, not while the popover is being typed in).
+  - `cv:delete` ← "Delete" in the CV preview (`cv.js` removes it from the company).
 - **`data-f="<field>"` inputs are bound automatically** by `views/fields.js`.
 - **Model code is pure** (no DOM, no fetch) and lives in `public/js/model/`, so `node --test` can import it.
 
@@ -228,8 +231,9 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   you can change. All editing is on the company page. It stays open while focused, closes on Esc, outside click,
   scroll or mouse-out.
 - **Search:** every word must match somewhere: all fields, contacts, research links, stage names, interviewers, comments and notes.
-- **+ Add Company** (`views/addCompany.js`): asks for the name and a status (defaults to Interested), then a loader (with Skip) runs `/api/lookup`, fills
-  only empty fields and opens the company page.
+- **+ Add Company** (`views/addCompany.js`): asks for the name and a status (defaults to Interested), and optionally a job post link or pasted text,
+  then a loader (with Skip) runs the lookup (AI when set up, else `/api/lookup`), fills only empty fields, offers
+  suggestions for filled ones and opens the company page.
 - **Bookmarks drawer** (`views/bookmarks.js`): 🔖 at the right end of the top bar. Add, edit inline, delete, drag to
   reorder. Hidden on company pages.
 - **⤓ Back up now** (`views/backupButton.js`): flushes any pending save, then `POST /api/backup`.
@@ -240,7 +244,11 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   "Job Hunt" text hides, leaving its icon); clicking them scrolls to the top.
 - **Header:** (no back button: the app logo + name in the top bar goes to the sheet; owner, 2026-12-22) a big logo (click to paste an image URL — `views/logoEditor.js`; Enter saves, Esc restores,
   empty removes), the name, the status and "↻ Look up" (fills only empty fields).
-- **Fields:** position, last interaction, Reason (when closed), website, careers link, comments.
+- **Top to bottom:** header, progress line, pending action, fields, contacts, comments, Stages, AI notes, Notes,
+  Delete company.
+- **Fields:** position, last interaction, Reason (when closed), website, careers link, "Paste job post"
+  (collapsible), comments.
+- **AI notes** (`views/aiNotes.js`): read-only, see **AI lookup**.
 - **Points of contact** (`views/contacts.js`): name · role · phone (international format) with 📞 (`tel:`) and
   WhatsApp Web buttons computed from it (local 05x numbers fall back to +9725x) · LinkedIn chat. WhatsApp links use
   `target="whatsapp"`, so they reuse one tab (a tab opened by hand can't be reused — browser limit). ＋ adds a
@@ -280,9 +288,10 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   👁 preview, ✕ forgets an unused entry — the file stays on disk), or remove it from this company. Dropping a file on
   the row uploads it; while a file is dragged over the page, the slot gets a dashed outline, and a file dropped
   anywhere else is swallowed so the browser doesn't navigate away. With a CV the slot is a small "CV" pill (file name on hover only, so the stage name column stays narrow; owner, 2026-12-22); clicking it opens a
-  **Quick Look–style preview** (no ▾ next to the pill; to change the CV, "Delete" then pick again (no "Change CV" button, owner). "Delete" asks, removes it from the company and, if no other company has it,
-  from the reuse list, keeping the file on disk; owner, 2026-12-22)
-  (owner asked for macOS-Space feel): PDFs in an iframe, images inline, other types
+  **Quick Look–style preview** (owner asked for a macOS-Space feel). There is no ▾ next to the pill and no "Change CV"
+  button (owner, 2026-12-22): to change the CV, "Delete" in the preview, then pick again. "Delete" asks, removes it
+  from the company and, if no other company has it, from the reuse list, keeping the file on disk.
+  Preview: PDFs in an iframe, images inline, other types
   get a Download fallback. Space / Esc / backdrop click closes and returns focus to the chip, so Space toggles it.
   Its keydown listener is on `window` in the capture phase so it runs before the popover's and the company page's Esc.
   (Once the user clicks into the PDF iframe, keys go to the PDF viewer — Esc/Space won't close until focus is back.)
@@ -353,7 +362,7 @@ Learned on 2026-10-22 by running real lookups through the owner's running app:
 - **Testing:** there's no internet in the test environment; `test/server/fakeNet.js` answers requests with canned
   responses. In the browser, stub `/api/lookup` with Playwright's `page.route`.
 
-## AI lookup — spec (planned, not built yet)
+## AI lookup — spec (built; only step 6, web search, is left)
 
 Agreed with the owner on 2026-10-26. Goal: an AI-assisted company lookup that fills the links, writes a short
 description of what the company does, judges how it fits the owner's experience and needs, and analyzes the job
@@ -467,7 +476,7 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
    **not `data.json`**: the page rewrites `data.json` wholesale on every save, so a server-side field there would be
    overwritten. `GET /api/settings` also returns `keys` (status per provider, so switching providers in the dialog
    shows the right key state) and `providers` (so the page doesn't keep its own copy of the table). Provider
-   presets have **no default models yet** (step 3 adds them after checking the docs); the model is free text.
+   presets have default models (step 3) and a model list per provider (see **Models per task**).
    Each provider shows its free-key guide (see **Providers**). Page: `views/aiSettings.js`, `css/ai.css`, dialog
    `#aiDlg` in `index.html`, `api.getSettings/putSettings/getProfile/putProfile`. The key field is write-only:
    never filled in, cleared when the dialog closes; empty on Save = keep the saved key. **Tests never touch the real
@@ -478,10 +487,10 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
    cancelled). **OpenAI-compatible** (`openaiCompatible.js`): `POST {baseURL}/chat/completions`, `Authorization: Bearer` only when there's a
    key (Ollama has none), `response_format: { type: 'json_object' }` with the schema in the system prompt; one retry
    without `response_format` if the server rejects it; **no `max_tokens`** (newer OpenAI models reject it); replies
-   parsed with `parseJsonObject` (tolerates ```json fences and chatter). Timeouts: 90s analysis, 30s test. Node 18
+   parsed with `parseJsonObject` (tolerates ```json fences and chatter). Timeouts: 90s analysis (60s per try when there is a fallback model), 30s test. Node 18
    has no `AbortSignal.any`, so `errors.js` combines signals by hand.
    **Default models:** see the **Providers** table (Gemini Flash-Lite over `gemini-3.8-flash`, which is free but
-   reportedly ~20 requests/day). **Not verified with real keys yet.** The dialog's Test button saves first, then
+   reportedly ~20 requests/day). The owner has run it with a real Gemini key; other providers are unverified. The dialog's Test button saves first, then
    tests, and stays open.
    Tests: `test/server/aiProviders.test.js` with `test/server/fakeProvider.js` (fake provider on a random port).
 4. ✅ Gathering + prompt + validation + link checks (`server/ai/lookup.js`, `pageText.js`) — done 2026-10-28.
@@ -499,8 +508,6 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
    company's own site, probes) stay; a `checked` AI link replaces a missing or naive-guess link; an `unchecked`
    one only fills an empty field. `log` notes say `ai (checked)` / `ai (not checked)`.
    Tests: `test/server/aiLookup.test.js` (fake web, fake model, fake naive lookup).
-   **Not yet tried against real sites or a real model.** The page doesn't use it yet (step 5); `ai` and `jobText`
-   are not yet in `normalize()`.
 5. ✅ (done 2026-10-28) UI: read-only "AI notes" section (company + **Job post** block: requirements, matches/gaps, prep, flags, and
    the snapshot collapsed) with ↻ Re-analyze and "Analyze this job post"; "Paste job post" textarea; job post in
    the Add Company dialog; suggestions dialog; Add Company / ↻ Look up use the AI lookup when a key is set; AI
@@ -517,8 +524,7 @@ Shown as an "AI notes" section on the company page with "↻ Re-analyze"; `at` +
    "guessed address" but are verified). Tests: `test/model/lookupResult.test.js` (8). Checked in headless Chromium
    with a fake plain lookup and a fake model on Ollama's port (add with pasted job, position filled, read-only and
    escaped notes, suggestions unticked → only the ticked one applied, comments untouched, Analyze button after
-   editing the job post, AI failure keeps old notes + shows the error, AI off → plain lookup). **Not yet run with
-   a real model.**
+   editing the job post, AI failure keeps old notes + shows the error, AI off → plain lookup).
 6. Optional native web search per provider.
 
 ### Models per task (2026-12-08)
@@ -543,6 +549,17 @@ providers' lists, **not verified with real keys**.
 - If `npm start` hangs with no output at all, a likely cause (not confirmed) is a hidden macOS privacy prompt ("iTerm
   would like to access files in your Documents folder"): the process waits until it's answered.
 
+## Screenshots
+
+`docs/screenshots/`: `sheet`, `progress-popover`, `bookmarks`, `prepare` (1440x810 at 2x), `company` (1440x1180 at
+2x), all of Wix or the sheet, and `ai-lookup.gif` (800x534: a 1280x800 frame plus a caption bar, 8 frames). Retake
+them after UI changes. How (no script in the repo, Playwright isn't a dependency):
+
+- `TZ=UTC npm run demo`, browser locale `en-GB`, time zone UTC. Only demo data, never `user-data/`.
+- Answer `google.com/s2/favicons` with letter tiles (the sandbox is offline).
+- GIF: add "Connecteam" with a job link; answer `/api/ai/lookup` with a stubbed result (no real model call); frames:
+  sheet, dialog, name, job link, loader, company page, AI notes, job post analysis. Join them with Pillow.
+
 ## Testing recipe
 
 - To try changes on realistic data without touching `user-data/`, use `npm run demo` (delete `.demo-data/` to reset).
@@ -565,6 +582,9 @@ providers' lists, **not verified with real keys**.
 ## Work log
 
 Newest first.
+
+- **2026-12-22:** README, this file and all screenshots brought up to date (new `prepare.png`; GIF remade with a
+  stubbed AI answer). Docs only.
 
 - **2026-12-22:** "Change CV" button removed from the preview (owner). Front-end only: refresh.
 - **2026-12-22:** Delete button in the CV preview (owner). Front-end only: refresh.

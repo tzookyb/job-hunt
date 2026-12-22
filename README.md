@@ -12,16 +12,18 @@ step.
   change autosaves.
 - **A pending action per company.** Write down the next thing to do (and paste a link, e.g. a scheduling page);
   a bold ⚑ badge sits next to the company, hover it to see the action, open the link or mark it done. Done actions
-  are kept in a log on the company page.
-- **The exact CV you sent.** Drop a CV file on a company's Applied row (or click 📎 CV) and that version is kept,
-  even if you edit your CV later. Reuse it for similar companies in one click, and click the chip to preview it
-  Quick Look–style (Space or Esc closes).
+  are kept in a log on the company page. You can add or edit an action right from the sheet.
+- **The exact CV you sent.** Drop a CV file on a company's Application row (or click 📎 CV) and that version is
+  kept, even if you edit your CV later. Reuse it for similar companies in one click. Click the **CV** pill to preview
+  it Quick Look–style (Space or Esc closes); **Delete** there removes it, so you can attach another.
 - **Stages per company.** Every process is different, so each company has its own stage table, starting with
   Application. Fill anything on the blank last line to add a stage: name, done, when, duration (15-minute steps), remote or onsite,
-  interviewer and their position, and a comment. Drag to reorder. Hover Progress for a quick view.
-- **Prepare for a stage.** The Prepare button on a stage gives a ready-to-paste prompt with everything you saved
-  about it. Paste it into an assistant with web search and calendar access to research the interview, plan the
-  practice and book it.
+  interviewer and their position, and a comment. Drag to reorder. Hover Progress in the sheet for a read-only quick
+  view, where you can also tick a stage as done.
+- **Prepare for a stage.** The Prepare button on an open stage gives a ready-to-paste prompt with everything you
+  saved about it. Paste it into an assistant with web search and calendar access: it researches the interview,
+  suggests questions to ask, proposes practice slots and books the ones you approve. Each slot gets its own practice
+  prompt, and the last one is a short review with a cheat sheet right before the interview.
 - **What's next at a glance.** The Next up column shows the earliest upcoming meeting (highlighted for today
   and tomorrow), and Last interaction turns amber after a week of silence. Ticking a stage counts as an interaction.
 - **Three tables that sort themselves.** In process on top, Interested & approached me in the middle, and Rejected,
@@ -30,20 +32,23 @@ step.
 - **Add a company by name.** A naive lookup fills in the website, logo and research links (Glassdoor, LinkedIn,
   Crunchbase…), mostly from Wikidata. Anything it can't find gets a one-click search.
 - **A page per company:** points of contact (📞 call and WhatsApp Web links generated from the phone number), three
-  research-site icons next to the name, the stage table, and free-text note sections for interview prep.
+  research-site icons next to the name (LinkedIn, Glassdoor, Crunchbase), the stage table, and free-text note sections
+  for interview prep. Scroll down and the company's name stays in the top bar.
 - **Sort and reorder** any column, **search** across everything (`/`), and a **bookmarks drawer** (`B`) for job
   boards, salary calculators or your CV.
 - **AI lookup (optional, free).** Bring a free API key and the lookup also writes read-only **AI notes**: what the
   company does, how it fits you, and — given the job post link or its pasted text — the role's requirements, your
   matches and gaps, what to prepare for the interviews and what to ask. If a lookup finds a different value for a
-  field you already filled, it asks first (tick the changes you want). Without a key, everything works as before.
+  field you already filled, it asks first (tick the changes you want). You can pick one model for reading pages and
+  another for the analysis, and if your model times out or is down, the provider's default model is used instead.
+  Without a key, everything works as before.
 - **Automatic backups** (see below).
 
 | Progress quick view | Company page |
 |---|---|
 | ![Progress quick view](docs/screenshots/progress-popover.png) | ![Company page](docs/screenshots/company.png) |
-| **Bookmarks drawer** | |
-| ![Bookmarks](docs/screenshots/bookmarks.png) | |
+| **Bookmarks drawer** | **Prepare for a stage** |
+| ![Bookmarks](docs/screenshots/bookmarks.png) | ![Prepare prompt](docs/screenshots/prepare.png) |
 
 ## Run it
 
@@ -143,12 +148,12 @@ To restore, stop the server, copy the backup you want over `user-data/data.json`
 
 ### Built spec by spec, with AI
 
-This app was built in a few hours of conversation with Claude, one small spec at a time, while I used it for my
-own job search. The history is meant to be read:
+This app was built in conversation with Claude, one small spec at a time, while I used it for my own job search.
+The history is meant to be read:
 
-- **Every commit message starts with the spec** as I gave it, followed by what was built and what was learned.
-- **[`AGENTS.md`](AGENTS.md)** is the project's shared memory for AI agents (`CLAUDE.md` just points to it). Every
-  commit updates it: ground rules, architecture, data model, the decisions behind them, what failed and why, and a
+- **Many commit messages start with the spec** as I gave it, followed by what was built and what was learned.
+- **[`AGENTS.md`](AGENTS.md)** is the project's shared memory for AI agents (`CLAUDE.md` just points to it). It is kept
+  up to date: ground rules, architecture, data model, the decisions behind them, what failed and why, and a
   work log. Read it at any commit to see the project through the agent's eyes at that point.
 
 ```sh
