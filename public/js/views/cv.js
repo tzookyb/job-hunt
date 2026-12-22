@@ -114,6 +114,13 @@ export function init() {
   const main = mainEl();
   initDrop(main);
   on('cv:change', chip => openMenu(companyOf(chip), chip.closest('.cvslot')));
+  // Delete in the preview: for a wrong upload, so it also leaves the reuse list unless another company got it
+  on('cv:delete', chip => {
+    const c = companyOf(chip), id = c.cv;
+    c.cv = '';
+    forgetCv(getState(), id);   // keeps it if still used elsewhere
+    save(); changed(c);
+  });
   delegate(main, 'click', '.cvadd', (e, el) => {
     e.stopPropagation();
     const c = companyOf(el);
