@@ -1,12 +1,13 @@
 // How far along a company's process is.
+import { stepLabel } from './stages.js';
 
 export function progress(c) {
-  const done = c.steps.filter(s => s.done);
+  const done = c.steps.filter(s => s.done), todo = c.steps.find(s => !s.done);
   return {
     done: done.length,
     total: c.steps.length,
-    next: c.steps.find(s => !s.done)?.name || null,
-    last: done.at(-1)?.name || null,   // the latest completed stage
+    next: todo ? stepLabel(todo) : null,
+    last: done.length ? stepLabel(done.at(-1)) : null,   // the latest completed stage
   };
 }
 

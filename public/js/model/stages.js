@@ -16,6 +16,9 @@ export const newStep = (name, extra = {}) => ({
 // The Application stage is locked: always the first one, and it can't be renamed, moved or removed.
 export const applicationStep = (extra = {}) => newStep(LOCKED_NAME, { locked: true, ...extra });
 
+// A stage can get a date (or anything else) before it gets a name.
+export const stepLabel = s => s.name || 'Unnamed stage';
+
 export const stepById = (c, id) => c.steps.find(s => s.id === id) || null;
 
 export function addStep(c, name) {

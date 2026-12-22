@@ -1,4 +1,5 @@
 // The next scheduled meeting across a company's stages.
+import { stepLabel } from './stages.js';
 
 // Earliest meeting on or after `fromDay` (YYYY-MM-DD), as { when, name }, or null. The locked Application stage
 // never counts: its "when?" is the day you applied, not a meeting.
@@ -6,7 +7,7 @@ export function nextMeeting(c, fromDay) {
   let best = null;
   for (const x of c.steps) {
     if (x.locked) continue;
-    if (x.meeting && x.meeting.slice(0, 10) >= fromDay && (!best || x.meeting < best.when)) best = { when: x.meeting, name: x.name };
+    if (x.meeting && x.meeting.slice(0, 10) >= fromDay && (!best || x.meeting < best.when)) best = { when: x.meeting, name: stepLabel(x) };
   }
   return best;
 }

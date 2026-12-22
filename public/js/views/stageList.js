@@ -1,10 +1,10 @@
 // A company's own stages: done ✓, name, when, duration, remote/onsite, interviewer, position, comment, reorder
-// (drag ⋮⋮ or ↑↓), delete, and an always-blank last row that becomes a stage once named. `quickListHtml` is the read-only version for the sheet's popover.
+// (drag ⋮⋮ or ↑↓), delete, and an always-blank last row that becomes a stage once anything is filled in. `quickListHtml` is the read-only version for the sheet's popover.
 import { esc, today } from '../util.js';
 import { mainEl, delegate, $$ } from '../dom.js';
 import { getState, save } from '../store.js';
 import { emit } from '../bus.js';
-import { addStep, removeStep, moveStep, dropStep, stepById, stepHasData, stepDuration, formatDuration, MODES } from '../model/stages.js';
+import { newStep, removeStep, moveStep, dropStep, stepById, stepHasData, stepDuration, formatDuration, MODES } from '../model/stages.js';
 import { setStageDone } from '../model/company.js';
 import { parseTime, combineMeeting } from '../model/meetings.js';
 import { noteProgress } from '../model/autoStatus.js';
@@ -41,50 +41,57 @@ const whenText = m => m ? `${m.slice(0, 10)}${m.length > 10 ? ' ' + m.slice(11, 
 const textInput = (x, field, label) =>
   `<input class="scomment" data-st="${field}" value="${esc(x[field])}" placeholder="${label.toLowerCase()}…" aria-label="${label}" title="${esc(x[field])}">`;
 
-const rowHtml = (c, x) => `
-        <tr class="srow ${x.done ? 'done' : ''} ${x.locked ? 'locked cv-row' : ''}" data-stage="${x.id}">
-          ${x.locked ? `<td class="lock" title="${LOCK_TIP}">🔒</td>` : '<td class="grip" title="Drag to reorder">⋮⋮</td>'}
+const GRIP = '<td class="grip" title="Drag to reorder">⋮⋮</td>';
+const ACTIONS = '<button class="icon up" title="Move up">↑</button><button class="icon down" title="Move down">↓</button><button class="icon sdel" title="Delete stage">✕</button>';
+
+const rowHtml = (c, x, blank = false) => `
+        <tr class="srow ${blank ? 'newrow' : ''} ${x.done ? 'done' : ''} ${x.locked ? 'locked cv-row' : ''}" data-stage="${x.id}">
+          ${x.locked ? `<td class="lock" title="${LOCK_TIP}">🔒</td>` : blank ? '<td></td>' : GRIP}
           <td><input type="checkbox" data-sd="${x.id}" ${x.done ? 'checked' : ''} aria-label="Done"></td>
-          <td class="sname">${x.locked ? `${esc(x.name)}${cvSlotHtml(c)}` : textInput(x, 'name', 'Stage name')}</td>
+          <td class="sname">${x.locked ? `${esc(x.name)}${cvSlotHtml(c)}` : textInput(x, 'name', blank ? 'New stage' : 'Stage name')}</td>
           <td><span class="swhen ${x.meeting ? 'has' : ''}" data-sm="${x.id}" title="When (24-hour time)"><input type="date" class="smeet sdate" value="${esc(x.meeting.slice(0, 10))}"><input class="smeet stime" value="${esc(x.meeting.slice(11, 16))}" placeholder="--:--" maxlength="5" inputmode="numeric" autocomplete="off"></span></td>
           <td><span class="dur"><button class="icon ddn" title="15 minutes less">▼</button><input class="dval" readonly value="${formatDuration(x.duration)}" placeholder="—" aria-label="Duration (↑ ↓ to change)"><button class="icon dup" title="15 minutes more">▲</button></span></td>
           <td><span class="mode">${MODES.map(([k, label]) => `<button data-mode="${k}" aria-pressed="${x.mode === k}">${label}</button>`).join('')}</span></td>
           <td class="swho">${textInput(x, 'interviewer', 'Interviewer')}</td>
           <td class="swho">${textInput(x, 'role', 'Position')}</td>
           <td class="snote"><textarea class="scomment" data-st="comment" rows="1" dir="auto" placeholder="comment…" aria-label="Comment">${esc(x.comment)}</textarea></td>
-          <td class="mv">${x.locked ? '' : '<button class="icon up" title="Move up">↑</button><button class="icon down" title="Move down">↓</button><button class="icon sdel" title="Delete stage">✕</button>'}</td>
+          <td class="mv">${x.locked || blank ? '' : ACTIONS}</td>
         </tr>`;
 
-// Always the last line: not a stage until it has a name.
-const NEW_ROW = `
-        <tr class="newrow"><td></td><td></td><td class="sname"><input class="scomment newstage" placeholder="new stage…" aria-label="New stage name"></td><td colspan="7"></td></tr>`;
+// The last line is always blank. It isn't in the data until something is filled in.
+const blankRow = c => rowHtml(c, newStep(''), true);
 
 export function stageListHtml(c) {
   return `<div class="stagelist">
     <table class="stbl edit">
       <thead><tr><th></th><th>Done</th><th>Stage</th><th>when?</th><th>Duration</th><th>Where</th><th>Interviewer</th><th>Position</th><th>Comment</th><th></th></tr></thead>
-      <tbody>${c.steps.map(x => rowHtml(c, x)).join('')}${NEW_ROW}</tbody>
+      <tbody>${c.steps.map(x => rowHtml(c, x)).join('')}${blankRow(c)}</tbody>
     </table>
   </div>`;
 }
 
-// Turn the blank line into a stage: add its row above, and leave the line blank again. Only the new row is
-// drawn, so focus and clicks elsewhere in the table are not lost.
-function addFromBlank(el) {
-  const c = companyOf(el), s = addStep(c, el.value);
-  if (!s) return null;
-  el.value = '';
-  const blank = el.closest('tr');
-  blank.insertAdjacentHTML('beforebegin', rowHtml(c, s));
-  save();
-  emit('stage:renamed', c);   // updates the progress line
-  return blank.previousElementSibling;
+const changed = c => { save(); emit('company:changed', c); };
+
+// The stage a control belongs to. Filling something on the blank line creates it: the line turns into a normal
+// row in place (so the field being typed in keeps the focus) and a new blank line appears under it.
+function stepOf(el) {
+  const c = companyOf(el), row = el.closest('.srow');
+  let s = stepById(c, row.dataset.stage);
+  if (!s) {
+    s = newStep('', { id: row.dataset.stage });
+    c.steps.push(s);
+    row.classList.remove('newrow');
+    row.firstElementChild.outerHTML = GRIP;
+    row.lastElementChild.innerHTML = ACTIONS;
+    row.querySelector('[data-st=name]').placeholder = 'stage name…';
+    row.insertAdjacentHTML('afterend', blankRow(c));
+    queueMicrotask(() => emit('stage:renamed', c));   // updates the progress line, once the value is in
+  }
+  return { c, s };
 }
 
-const changed = c => { save(); emit('company:changed', c); };
-const stepOf = el => { const c = companyOf(el); return { c, s: stepById(c, el.closest('.srow').dataset.stage) }; };
-
 function setDuration(el, delta) {
+  if (el.closest('.newrow') && delta < 0) return;   // nothing to take away from a blank line
   const { s } = stepOf(el);
   s.duration = stepDuration(s.duration, delta);
   el.closest('.dur').querySelector('.dval').value = formatDuration(s.duration);
@@ -93,13 +100,13 @@ function setDuration(el, delta) {
 
 function initEditing(main) {
   delegate(main, 'change', 'input[data-sd]', (e, el) => {
-    const c = companyOf(el);
+    const { c } = stepOf(el);
     const moved = setStageDone(c, el.dataset.sd, el.checked, today());
     changed(c);
     if (moved) emit('company:moved', c);
   });
   // text fields: save as typed, without redrawing the list (it would take the focus away)
-  delegate(main, 'input', 'input[data-st]', (e, el) => {
+  delegate(main, 'input', '[data-st]', (e, el) => {
     const { c, s } = stepOf(el);
     s[el.dataset.st] = el.value;
     el.title = el.value;
@@ -125,10 +132,12 @@ function initEditing(main) {
     return { time, value: combineMeeting(box.querySelector('.sdate').value, time || '') };
   };
   delegate(main, 'input', '.swhen input', (e, el) => {
-    const box = el.closest('.swhen'), c = companyOf(el), { time, value } = meetingFrom(box);
+    const box = el.closest('.swhen'), { time, value } = meetingFrom(box);
     box.querySelector('.stime').classList.toggle('bad', time === null);
     if (time === null) return;   // half-typed or invalid time: keep the last good value
-    stepById(c, box.dataset.sm).meeting = value;
+    if (!value && el.closest('.newrow')) return;   // a time without a date isn't data yet
+    const { c, s } = stepOf(el);
+    s.meeting = value;
     box.classList.toggle('has', !!value);
     const moved = !!value && noteProgress(c, today());   // a scheduled meeting is progress → In process
     save();
@@ -144,14 +153,6 @@ function initEditing(main) {
     if (stepHasData(s) && !confirm(`Delete “${s.name || 'this stage'}” and what's written on it?`)) return;
     removeStep(c, s.id);
     changed(c);
-  });
-  delegate(main, 'change', '.newstage', (e, el) => addFromBlank(el));   // clicked away
-  delegate(main, 'keydown', '.newstage', (e, el) => {
-    const tab = e.key === 'Tab' && !e.shiftKey;
-    if ((e.key !== 'Enter' && !tab) || !el.value.trim()) return;
-    e.preventDefault();
-    const row = addFromBlank(el);
-    if (tab) row.querySelector('.sdate').focus();   // on to the new stage's "when?"; Enter stays for the next name
   });
 }
 
@@ -173,7 +174,7 @@ function initReorder(main) {
     e.dataTransfer.setData('text/plain', drag.id);
   });
   delegate(main, 'dragover', '.srow', (e, row) => {
-    if (!drag || companyOf(row) !== drag.c) return;
+    if (!drag || companyOf(row) !== drag.c || row.classList.contains('newrow')) return;
     e.preventDefault();
     clearMarks();
     const r = row.getBoundingClientRect();
