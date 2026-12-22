@@ -76,7 +76,7 @@ edit as you go. Every change persists locally to a JSON file. Single user, runs 
 | `public/js/main.js` | Composition root: calls each feature's `init()`, loads data, routes. |
 | `public/js/store.js` | Owns the state; `load()`, debounced `save()` (350ms), `writeNow()`; server or localStorage. |
 | `public/js/api.js` | `fetch` wrappers for the server API. |
-| `public/js/bus.js` | Tiny pub/sub: `status`, `render`, `route`, `field`, `company:changed`, `stages:changed`, `stage:renamed`, `meeting:changed`, `company:moved`, `popover:closed`. |
+| `public/js/bus.js` | Tiny pub/sub: `status`, `render`, `route`, `field`, `company:changed`, `stage:renamed`, `meeting:changed`, `company:moved`, `popover:closed`. |
 | `public/js/dom.js` | `$`, `$$`, `delegate()`, `autosize()`. |
 | `public/js/router.js` | `#/c/<id>` → company page, otherwise the sheet. |
 | `public/js/config.js` | Statuses, research sites. |
@@ -130,7 +130,7 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   - `field` ← after any `data-f` edit (`{ c, field, el }`);
   - `company:changed` ← after a stage edit (views patch just that company); `meeting:changed` patches only the Next
     up cell (so the popover being typed in isn't redrawn);
-  - `stages:changed` ← a stage was added or removed (`{ c }`); `stage:renamed` (`c`); `status` → the save-status text.
+  - `stage:renamed` ← a stage was named or renamed (`c`); `status` → the save-status text.
   - `company:moved` ← a stage done / meeting set changed the status automatically (`c`); `popover:closed` ← the
     progress popover closed (the sheet moves a row then, not while the popover is being typed in).
 - **`data-f="<field>"` inputs are bound automatically** by `views/fields.js`.
@@ -246,7 +246,9 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   different): one table per company, columns: done ✓ · name (editable) · when? (date + 24-hour time; an invalid time
   turns red and isn't saved; never auto-filled) · duration (▼▲ or ↑↓ keys, 15-minute steps) · Remote/Onsite toggle
   (click again to clear) · interviewer · position · comment (wrapping, RTL-aware). Reorder by ⋮⋮ drag or ↑↓, ✕
-  deletes (asks if it holds data), "+ Add stage" (name + Enter).
+  deletes (asks if it holds data), the last line is
+  always a blank one (owner, 2026-12-22): it isn't in the data until it gets a name (Enter, Tab or clicking away),
+  then it becomes a stage and a new blank line appears under it.
 - **Research** (`views/research.js`): 3 sites from `config.RESEARCH` (field, label, domain, tooltip). Hover a name
   for what the site is for; an empty field's 🔍 opens a Google `site:` search.
 - **Pending action** (`views/action.js`, `model/action.js`): a box under the progress line — what to do next plus an
@@ -546,6 +548,7 @@ Newest first.
   onsite, interviewer, position), removed the Hiring Stages button/dialog, the "relevant" switch and the progress
   bar/%. `schema: 2` conversion in `normalize()`, 409 guard on old saves, demo data, tests, screenshots. Server
   change: restart, then refresh every tab.
+- **2026-12-22:** "+ Add stage" box replaced by an always-blank last row (owner). Front-end only: refresh.
 - **2026-12-08:** Removed the Blind, Comparably and Levels.fyi research sites (owner: not usable): UI list, lookup,
   Wikidata IDs, AI link checks, demo data, README, tests. `PROBES` is now empty (machinery kept). Old
   `blindUrl`/`comparablyUrl`/`levelsUrl` values stay in saved data, just hidden (user-data untouched). Server change:

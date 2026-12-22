@@ -17,7 +17,7 @@ step.
   even if you edit your CV later. Reuse it for similar companies in one click, and click the chip to preview it
   Quick Look–style (Space or Esc closes).
 - **Stages per company.** Every process is different, so each company has its own stage table, starting with
-  Application. Add stages as you learn about them: name, done, when, duration (15-minute steps), remote or onsite,
+  Application. Type a name on the blank last line as you learn about a stage: name, done, when, duration (15-minute steps), remote or onsite,
   interviewer and their position, and a comment. Drag to reorder. Hover Progress for a quick view.
 - **What's next at a glance.** The Next up column shows the earliest upcoming meeting (highlighted for today
   and tomorrow), and Last interaction turns amber after a week of silence. Ticking a stage counts as an interaction.

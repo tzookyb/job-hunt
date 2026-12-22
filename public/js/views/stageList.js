@@ -1,5 +1,5 @@
 // A company's own stages: done ✓, name, when, duration, remote/onsite, interviewer, position, comment, reorder
-// (drag ⋮⋮ or ↑↓), delete and "+ Add stage". `quickListHtml` is the read-only version for the sheet's popover.
+// (drag ⋮⋮ or ↑↓), delete, and an always-blank last row that becomes a stage once named. `quickListHtml` is the read-only version for the sheet's popover.
 import { esc, today } from '../util.js';
 import { mainEl, delegate, $$ } from '../dom.js';
 import { getState, save } from '../store.js';
@@ -41,11 +41,7 @@ const whenText = m => m ? `${m.slice(0, 10)}${m.length > 10 ? ' ' + m.slice(11, 
 const textInput = (x, field, label) =>
   `<input class="scomment" data-st="${field}" value="${esc(x[field])}" placeholder="${label.toLowerCase()}…" aria-label="${label}" title="${esc(x[field])}">`;
 
-export function stageListHtml(c) {
-  return `<div class="stagelist">
-    <table class="stbl edit">
-      <thead><tr><th></th><th>Done</th><th>Stage</th><th>when?</th><th>Duration</th><th>Where</th><th>Interviewer</th><th>Position</th><th>Comment</th><th></th></tr></thead>
-      <tbody>${c.steps.map(x => `
+const rowHtml = (c, x) => `
         <tr class="srow ${x.done ? 'done' : ''} ${x.locked ? 'locked cv-row' : ''}" data-stage="${x.id}">
           ${x.locked ? `<td class="lock" title="${LOCK_TIP}">🔒</td>` : '<td class="grip" title="Drag to reorder">⋮⋮</td>'}
           <td><input type="checkbox" data-sd="${x.id}" ${x.done ? 'checked' : ''} aria-label="Done"></td>
@@ -57,10 +53,32 @@ export function stageListHtml(c) {
           <td class="swho">${textInput(x, 'role', 'Position')}</td>
           <td class="snote"><textarea class="scomment" data-st="comment" rows="1" dir="auto" placeholder="comment…" aria-label="Comment">${esc(x.comment)}</textarea></td>
           <td class="mv">${x.locked ? '' : '<button class="icon up" title="Move up">↑</button><button class="icon down" title="Move down">↓</button><button class="icon sdel" title="Delete stage">✕</button>'}</td>
-        </tr>`).join('')}</tbody>
+        </tr>`;
+
+// Always the last line: not a stage until it has a name.
+const NEW_ROW = `
+        <tr class="newrow"><td></td><td></td><td class="sname"><input class="scomment newstage" placeholder="new stage…" aria-label="New stage name"></td><td colspan="7"></td></tr>`;
+
+export function stageListHtml(c) {
+  return `<div class="stagelist">
+    <table class="stbl edit">
+      <thead><tr><th></th><th>Done</th><th>Stage</th><th>when?</th><th>Duration</th><th>Where</th><th>Interviewer</th><th>Position</th><th>Comment</th><th></th></tr></thead>
+      <tbody>${c.steps.map(x => rowHtml(c, x)).join('')}${NEW_ROW}</tbody>
     </table>
-    <div class="addstage"><input class="newstage" placeholder="+ Add stage: type its name, press Enter"></div>
   </div>`;
+}
+
+// Turn the blank line into a stage: add its row above, and leave the line blank again. Only the new row is
+// drawn, so focus and clicks elsewhere in the table are not lost.
+function addFromBlank(el) {
+  const c = companyOf(el), s = addStep(c, el.value);
+  if (!s) return null;
+  el.value = '';
+  const blank = el.closest('tr');
+  blank.insertAdjacentHTML('beforebegin', rowHtml(c, s));
+  save();
+  emit('stage:renamed', c);   // updates the progress line
+  return blank.previousElementSibling;
 }
 
 const changed = c => { save(); emit('company:changed', c); };
@@ -127,12 +145,13 @@ function initEditing(main) {
     removeStep(c, s.id);
     changed(c);
   });
+  delegate(main, 'change', '.newstage', (e, el) => addFromBlank(el));   // clicked away
   delegate(main, 'keydown', '.newstage', (e, el) => {
-    if (e.key !== 'Enter' || !el.value.trim()) return;
-    const c = companyOf(el);
-    addStep(c, el.value);
-    save();
-    emit('stages:changed', { c });
+    const tab = e.key === 'Tab' && !e.shiftKey;
+    if ((e.key !== 'Enter' && !tab) || !el.value.trim()) return;
+    e.preventDefault();
+    const row = addFromBlank(el);
+    if (tab) row.querySelector('.sdate').focus();   // on to the new stage's "when?"; Enter stays for the next name
   });
 }
 

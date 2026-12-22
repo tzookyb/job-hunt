@@ -99,10 +99,4 @@ export function init() {
     if (field === 'logo' || field === 'name') $('.lg', main).outerHTML = logoHtml(c, 'big');
     if (field === 'careersUrl' || field === 'jobText') $('.ai-notes', main).outerHTML = aiNotesHtml(c);   // shows "Analyze this job post"
   });
-  on('stages:changed', ({ c }) => {
-    if (!visible(c)) return;
-    $('.stagelist', main).outerHTML = stageListHtml(c);
-    $('.dprog', main).innerHTML = progressInner(c);
-    $('.newstage', main).focus();
-  });
 }
