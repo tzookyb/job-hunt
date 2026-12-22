@@ -23,7 +23,7 @@ export function cvSlotHtml(c) {
   if (uploading.has(c.id)) return '<span class="cvslot"><span class="cvbusy">Uploading CV…</span></span>';
   const cv = companyCv(getState(), c);
   if (!cv) return '<span class="cvslot"><button class="cvadd" title="Attach the CV you sent: click, or drop a file on this row">📎 CV</button></span>';
-  return `<span class="cvslot has"><button class="cvchip" data-cvopen="${cv.id}" title="Preview ${esc(cv.name)} (Space)"><span class="cvic">📄</span><span class="cvn">${esc(cv.name)}</span></button><button class="icon cvmore" title="Change or remove the CV" aria-label="Change or remove the CV">▾</button></span>`;
+  return `<span class="cvslot has"><button class="cvchip" data-cvopen="${cv.id}" title="Preview ${esc(cv.name)} (Space)">CV</button><button class="icon cvmore" title="Change or remove the CV" aria-label="Change or remove the CV">▾</button></span>`;
 }
 
 const changed = c => emit('company:changed', c);
