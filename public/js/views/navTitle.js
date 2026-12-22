@@ -14,6 +14,19 @@ function update() {
   const html = gone ? `${logoHtml(c, 'mini')}<b>${esc(c.name)}</b>` : '';
   if (html !== shown) slot.innerHTML = shown = html;
   slot.hidden = !gone;
+  lineUp(slot, gone);
+}
+
+// Start at the same left edge as the page below. When the margin there is too small for "Job Hunt" next to it,
+// only the app's icon stays.
+function lineUp(slot, visible) {
+  const header = $('header');
+  header.classList.remove('compact');
+  slot.style.marginLeft = '0px';
+  if (!visible) return;
+  const edge = $('.detail').getBoundingClientRect().left;
+  if (slot.getBoundingClientRect().left > edge) header.classList.add('compact');
+  slot.style.marginLeft = Math.max(0, edge - slot.getBoundingClientRect().left) + 'px';
 }
 
 export function init() {
