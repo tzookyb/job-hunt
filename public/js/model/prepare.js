@@ -46,8 +46,9 @@ function instructions(s, today) {
   return `## What to do
 1. Research this interview stage with web search. Find how this company runs it and what I'm likely to be asked. Look for what other candidates reported (Glassdoor, Reddit, Blind, LeetCode discussions, blogs). Also look up the interviewer's public professional background if a name is given. Link your sources, and say clearly what was reported by candidates and what is your own guess.
 2. Write a short, prioritized plan of what I need to learn and practice, based on the research, the job post and my background. Say roughly how long each topic takes.
-3. Check my Google Calendar and propose practice slots (date, start, end, topic). ${deadline} Avoid my existing events and keep reasonable hours. Don't create anything yet: wait for me to approve the slots, and let me change them.
-4. For each slot I approve, and only for those, create an event in my calendar. In the event description put a ready-to-paste prompt for that slot's own practice session. I'll paste it into a new chat that knows nothing about this one, so it must stand on its own: company, role, stage, this slot's goal, a timed plan, the topics and likely questions, links, and how the assistant should run it (quiz me one question at a time, wait for my answer, give feedback, summarize at the end).
+3. Recommend 3-4 good questions for me to ask the interviewer about the company and the job, fitting their role and this stage.
+4. Check my Google Calendar and propose practice slots (date, start, end, topic). ${deadline} Avoid my existing events and keep reasonable hours. Don't create anything yet: wait for me to approve the slots, and let me change them.
+5. For each slot I approve, and only for those, create an event in my calendar. In the event description put a ready-to-paste prompt for that slot's own practice session. I'll paste it into a new chat that knows nothing about this one, so it must stand on its own: company, role, stage, this slot's goal, a timed plan, the topics and likely questions, links, and how the assistant should run it (quiz me one question at a time, wait for my answer, give feedback, summarize at the end).
 
 If you can't search the web or reach my calendar, tell me which one is missing before going on.`;
 }

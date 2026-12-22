@@ -22,7 +22,7 @@ test('the prompt carries the stage, the company, the profile and the instruction
   const p = preparePrompt(company(), 't', { profile: 'Six years of React', today: '2026-05-01', timeZone: 'Asia/Jerusalem', cvName: 'cv.pdf' });
   for (const part of ['"Tech interview" interview stage at Acme for the Frontend role', '2026-05-10 14:30', '1h 30m', 'Remote',
     'Dana, Team lead', 'We need React.', 'Nice people', 'Six years of React', 'cv.pdf', 'Asia/Jerusalem', 'Glassdoor',
-    'create an event', 'ready-to-paste prompt', 'between now and the interview']) assert.ok(p.includes(part), part);
+    'create an event', '3-4 good questions', 'ready-to-paste prompt', 'between now and the interview']) assert.ok(p.includes(part), part);
   assert.ok(!p.includes('undefined'));
 });
 
