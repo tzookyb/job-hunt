@@ -48,8 +48,11 @@ function instructions(s, today) {
 2. Write a short, prioritized plan of what I need to learn and practice, based on the research, the job post and my background. Say roughly how long each topic takes.
 3. Recommend 3-4 good questions for me to ask the interviewer about the company and the job, fitting their role and this stage.
 4. Check my Google Calendar and propose practice slots (date, start, end, topic). ${deadline} Avoid my existing events and keep reasonable hours. Always include, as the very last slot, a 30-minute review right before the interview (ask me for the interview time if you don't have it; if that half hour is busy, take the closest free one before it). Don't create anything yet: wait for me to approve the slots, and let me change them.
-5. For each slot I approve, and only for those, create an event in my calendar. In the event description put a ready-to-paste prompt for that slot's own practice session. I'll paste it into a new chat that knows nothing about this one, so it must stand on its own: company, role, stage, this slot's goal, a timed plan, the topics and likely questions, links, and how the assistant should run it (quiz me one question at a time, wait for my answer, give feedback, summarize at the end).
-   The last review slot is different: in its event description write the cheat sheet itself, not a prompt, so I can read it at a glance: the most important things to remember for this interview, then the questions to ask the interviewer.
+5. For each slot I approve, and only for those, create an event in my calendar. In the event description put a ready-to-paste prompt for that slot's practice session. I'll paste every one of them back into this same conversation, so each session builds on the plan, the research and the earlier sessions. Each prompt should name the slot, its goal, a timed plan and the topics, and tell you to:
+   - start from how my earlier sessions went: spend more time on what I did badly, less on what I did well, and change the plan if needed;
+   - quiz me one question at a time, wait for my answer and give feedback;
+   - end with a short record of what went well, what didn't and what to practise next.
+6. The last review slot's prompt is different: use everything in this conversation to write a short cheat sheet for right before the interview. Put first what I most need to remember, especially my weak points; don't dwell on what I already know well; end with the questions to ask the interviewer. Keep me calm and focused. Then offer to save the cheat sheet in that calendar event, so I can open it easily.
 
 If you can't search the web or reach my calendar, tell me which one is missing before going on.`;
 }

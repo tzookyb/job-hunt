@@ -259,9 +259,10 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   the stage, company, contacts' names, job post, AI notes, comments, notes and "About you". The app only writes the
   text; the assistant that gets it (assumed: a Claude chat with web search and Google Calendar) researches, plans,
   recommends 3-4 questions to ask the interviewer,
-  proposes slots, creates an event only per approved slot and puts that slot's own practice prompt in it. The last slot
-  is always a 30-minute review right before the interview, with the key points and the questions written in the event
-  itself (owner).
+  proposes slots, creates an event only per approved slot and puts that slot's own practice prompt in it. He pastes every
+  slot prompt back into that same conversation, so sessions build on each other and adapt to how he did (owner). The
+  last slot is always a 30-minute review right before the interview: its prompt writes a cheat sheet from the whole
+  conversation, weak points first, and offers to save it in the event (owner).
 - **Research icons** (`views/research.js`; owner, 2026-12-22: no Research section): the 3 sites from
   `config.RESEARCH` (field, label, domain, tooltip) are icons after the company name, each under a small "Name:" caption, LinkedIn first. With a link: opens in a
   new tab. Without: grey, and a click opens the editor. Hover shows a small ✎ above-right that edits the link
