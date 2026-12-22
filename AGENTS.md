@@ -254,6 +254,11 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
   always a blank one with every field (owner, 2026-12-22): it isn't in the data until the first thing is filled in
   (any field, not only the name), then it becomes a stage in place and a new blank line appears under it. A stage
   without a name shows as "Unnamed stage" in the sheet (`stepLabel()`).
+- **Prepare** (`views/prepare.js`, `model/prepare.js`; owner, 2026-12-22): a button on every company-page stage
+  except Application and done ones (`canPrepare()`). Opens `#prepDlg` with an editable, copyable prompt built from
+  the stage, company, contacts' names, job post, AI notes, comments, notes and "About you". The app only writes the
+  text; the assistant that gets it (assumed: a Claude chat with web search and Google Calendar) researches, plans,
+  proposes slots, creates an event only per approved slot and puts that slot's own practice prompt in it.
 - **Research icons** (`views/research.js`; owner, 2026-12-22: no Research section): the 3 sites from
   `config.RESEARCH` (field, label, domain, tooltip) are icons after the company name, each under a small "Name:" caption, LinkedIn first. With a link: opens in a
   new tab. Without: grey, and a click opens the editor. Hover shows a small ✎ above-right that edits the link
@@ -550,6 +555,8 @@ providers' lists, **not verified with real keys**.
 ## Work log
 
 Newest first.
+
+- **2026-12-22:** Prepare button per stage with a ready prompt (see **Company page**). Front-end only: refresh.
 
 - **2026-12-22:** Research section replaced by site icons on the title line (owner). Front-end only: refresh.
 - **2026-12-22:** Owner replaced the shared stage list with a stage table per company (new columns duration, remote/

@@ -29,6 +29,7 @@
 .grip{cursor:grab;color:#4a5878;user-select:none;width:18px;letter-spacing:-2px}
 .mv{white-space:nowrap;width:1%}
 .mv .icon{padding:2px 5px;opacity:0}
+.sprep{font-size:11px;padding:3px 8px}
 .srow:hover .mv .icon{opacity:1}
 .srow.dragging{opacity:.4}
 .srow.drop-before > td{box-shadow:inset 0 2px 0 var(--accent)}

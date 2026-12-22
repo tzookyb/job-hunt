@@ -67,6 +67,12 @@
     <button class="btn danger" data-act="delete">Delete for good</button>
   </div>
 </dialog>
+<dialog id="prepDlg">
+  <div class="dlg-head"><h3 id="prepTitle"></h3><button type="button" class="icon" id="prepClose" title="Close (Esc)">✕</button></div>
+  <p class="hint">Paste this into a Claude chat with web search and Google Calendar connected. You can edit it first.</p>
+  <textarea id="prepText" class="field" rows="18" spellcheck="false" dir="auto" aria-label="Prompt"></textarea>
+  <div class="ai-foot"><span id="prepMsg"></span><button type="button" class="btn primary" id="prepCopy">Copy prompt</button></div>
+</dialog>
 <dialog id="aiDlg">
   <form id="aiForm">
     <div class="dlg-head"><h3>AI settings</h3><button type="button" class="icon" id="aiClose" title="Close (Esc)">✕</button></div>

@@ -23,7 +23,8 @@ import * as aiSettings from './views/aiSettings.js';
 import * as aiNotes from './views/aiNotes.js';
 import * as suggestDialog from './views/suggestDialog.js';
 import * as autoStatus from './views/autoStatus.js';
+import * as prepare from './views/prepare.js';
 
-[header, backupButton, fields, sheet, detail, stageList, popover, addCompany, contacts, logoEditor, research, bookmarks, notes, action, cv, cvPreview, deleteDialog, aiSettings, aiNotes, suggestDialog, autoStatus, navTitle, router].forEach(m => m.init());
+[header, backupButton, fields, sheet, detail, stageList, popover, addCompany, contacts, logoEditor, research, bookmarks, notes, action, cv, cvPreview, deleteDialog, aiSettings, aiNotes, suggestDialog, autoStatus, navTitle, prepare, router].forEach(m => m.init());
 await load();
 router.route();

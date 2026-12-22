@@ -19,6 +19,9 @@ step.
 - **Stages per company.** Every process is different, so each company has its own stage table, starting with
   Application. Fill anything on the blank last line to add a stage: name, done, when, duration (15-minute steps), remote or onsite,
   interviewer and their position, and a comment. Drag to reorder. Hover Progress for a quick view.
+- **Prepare for a stage.** The Prepare button on a stage gives a ready-to-paste prompt with everything you saved
+  about it. Paste it into an assistant with web search and calendar access to research the interview, plan the
+  practice and book it.
 - **What's next at a glance.** The Next up column shows the earliest upcoming meeting (highlighted for today
   and tomorrow), and Last interaction turns amber after a week of silence. Ticking a stage counts as an interaction.
 - **Three tables that sort themselves.** In process on top, Interested & approached me in the middle, and Rejected,

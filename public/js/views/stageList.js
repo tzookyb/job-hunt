@@ -11,6 +11,7 @@ import { noteProgress } from '../model/autoStatus.js';
 import { companyOf } from './common.js';
 import { cvSlotHtml } from './cv.js';
 import { companyCv } from '../model/cvs.js';
+import { canPrepare } from '../model/prepare.js';
 
 const LOCK_TIP = 'Always the first stage: it can’t be renamed, moved or removed';
 
@@ -42,7 +43,9 @@ const textInput = (x, field, label) =>
   `<input class="scomment" data-st="${field}" value="${esc(x[field])}" placeholder="${label.toLowerCase()}…" aria-label="${label}" title="${esc(x[field])}">`;
 
 const GRIP = '<td class="grip" title="Drag to reorder">⋮⋮</td>';
-const ACTIONS = '<button class="icon sdel" title="Delete stage">✕</button>';
+const PREPARE = '<button class="btn sprep" title="Get a ready prompt to prepare for this stage">Prepare</button>';
+const DELETE = '<button class="icon sdel" title="Delete stage">✕</button>';
+const actions = s => (canPrepare(s) ? PREPARE : '') + (s.locked ? '' : DELETE);
 
 // Who, where and how long: every stage but Application, which isn't an interview.
 const interviewCells = x => `
@@ -59,7 +62,7 @@ const rowHtml = (c, x, blank = false) => `
           <td><span class="swhen ${x.meeting ? 'has' : ''}" data-sm="${x.id}" title="When (24-hour time)"><input type="date" class="smeet sdate" value="${esc(x.meeting.slice(0, 10))}"><input class="smeet stime" value="${esc(x.meeting.slice(11, 16))}" placeholder="--:--" maxlength="5" inputmode="numeric" autocomplete="off"></span></td>
           ${x.locked ? '<td></td><td></td><td></td><td></td>' : interviewCells(x)}
           <td class="snote"><textarea class="scomment" data-st="comment" rows="1" dir="auto" placeholder="comment…" aria-label="Comment">${esc(x.comment)}</textarea></td>
-          <td class="mv">${x.locked || blank ? '' : ACTIONS}</td>
+          <td class="mv">${blank ? '' : actions(x)}</td>
         </tr>`;
 
 // The last line is always blank. It isn't in the data until something is filled in.
@@ -86,7 +89,7 @@ function stepOf(el) {
     c.steps.push(s);
     row.classList.remove('newrow');
     row.firstElementChild.outerHTML = GRIP;
-    row.lastElementChild.innerHTML = ACTIONS;
+    row.lastElementChild.innerHTML = actions(s);
     row.querySelector('[data-st=name]').placeholder = 'stage name…';
     row.insertAdjacentHTML('afterend', blankRow(c));
     queueMicrotask(() => emit('stage:renamed', c));   // updates the progress line, once the value is in
