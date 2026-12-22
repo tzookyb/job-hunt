@@ -5,7 +5,7 @@
 .stbl td{padding:3px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .srow.done .sname, .srow.done .sname .scomment{color:var(--ok)}
 .stbl.edit th, .stbl.edit td{padding-left:5px;padding-right:5px}
-.stbl.edit .sname .scomment{width:140px;font-size:14px}
+.stbl.edit .sname .scomment{display:block;box-sizing:border-box;width:100%;min-width:200px;font-size:14px}
 .stbl.edit .swho .scomment{width:110px;font-size:13px}
 .stbl.edit .snote{width:100%}
 .stbl.edit .snote .scomment{display:block;width:190px;min-width:100%;font-size:13px;line-height:1.4;resize:none;field-sizing:content;font-family:inherit;color:inherit}

@@ -44,16 +44,20 @@ const textInput = (x, field, label) =>
 const GRIP = '<td class="grip" title="Drag to reorder">⋮⋮</td>';
 const ACTIONS = '<button class="icon up" title="Move up">↑</button><button class="icon down" title="Move down">↓</button><button class="icon sdel" title="Delete stage">✕</button>';
 
+// Who, where and how long: every stage but Application, which isn't an interview.
+const interviewCells = x => `
+          <td><span class="dur"><button class="icon ddn" title="15 minutes less">▼</button><input class="dval" readonly value="${formatDuration(x.duration)}" placeholder="—" aria-label="Duration (↑ ↓ to change)"><button class="icon dup" title="15 minutes more">▲</button></span></td>
+          <td><span class="mode">${MODES.map(([k, label]) => `<button data-mode="${k}" aria-pressed="${x.mode === k}">${label}</button>`).join('')}</span></td>
+          <td class="swho">${textInput(x, 'interviewer', 'Interviewer')}</td>
+          <td class="swho">${textInput(x, 'role', 'Position')}</td>`;
+
 const rowHtml = (c, x, blank = false) => `
         <tr class="srow ${blank ? 'newrow' : ''} ${x.done ? 'done' : ''} ${x.locked ? 'locked cv-row' : ''}" data-stage="${x.id}">
           ${x.locked ? `<td class="lock" title="${LOCK_TIP}">🔒</td>` : blank ? '<td></td>' : GRIP}
           <td><input type="checkbox" data-sd="${x.id}" ${x.done ? 'checked' : ''} aria-label="Done"></td>
           <td class="sname">${x.locked ? `${esc(x.name)}${cvSlotHtml(c)}` : textInput(x, 'name', blank ? 'New stage' : 'Stage name')}</td>
           <td><span class="swhen ${x.meeting ? 'has' : ''}" data-sm="${x.id}" title="When (24-hour time)"><input type="date" class="smeet sdate" value="${esc(x.meeting.slice(0, 10))}"><input class="smeet stime" value="${esc(x.meeting.slice(11, 16))}" placeholder="--:--" maxlength="5" inputmode="numeric" autocomplete="off"></span></td>
-          <td><span class="dur"><button class="icon ddn" title="15 minutes less">▼</button><input class="dval" readonly value="${formatDuration(x.duration)}" placeholder="—" aria-label="Duration (↑ ↓ to change)"><button class="icon dup" title="15 minutes more">▲</button></span></td>
-          <td><span class="mode">${MODES.map(([k, label]) => `<button data-mode="${k}" aria-pressed="${x.mode === k}">${label}</button>`).join('')}</span></td>
-          <td class="swho">${textInput(x, 'interviewer', 'Interviewer')}</td>
-          <td class="swho">${textInput(x, 'role', 'Position')}</td>
+          ${x.locked ? '<td></td><td></td><td></td><td></td>' : interviewCells(x)}
           <td class="snote"><textarea class="scomment" data-st="comment" rows="1" dir="auto" placeholder="comment…" aria-label="Comment">${esc(x.comment)}</textarea></td>
           <td class="mv">${x.locked || blank ? '' : ACTIONS}</td>
         </tr>`;

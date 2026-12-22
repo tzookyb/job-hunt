@@ -245,7 +245,8 @@ A tab left open from before this change gets 403 until it's refreshed (the page 
 - **Stages** (`views/stageList.js`, `model/stages.js`; owner, 2026-12-22: no shared stage list, every company is
   different): one table per company, columns: done ✓ · name (editable) · when? (date + 24-hour time; an invalid time
   turns red and isn't saved; never auto-filled) · duration (▼▲ or ↑↓ keys, 15-minute steps) · Remote/Onsite toggle
-  (click again to clear) · interviewer · position · comment (wrapping, RTL-aware). Reorder by ⋮⋮ drag or ↑↓, ✕
+  (click again to clear) · interviewer · position · comment (wrapping, RTL-aware). The Application row has no duration, Remote/Onsite, interviewer or
+  position (owner). Reorder by ⋮⋮ drag or ↑↓, ✕
   deletes (asks if it holds data), the last line is
   always a blank one with every field (owner, 2026-12-22): it isn't in the data until the first thing is filled in
   (any field, not only the name), then it becomes a stage in place and a new blank line appears under it. A stage
